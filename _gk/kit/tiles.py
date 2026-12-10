@@ -627,4 +627,8 @@ class _Tiles:
         area.move, area.index = move, index
         self.on_change(lambda _k: area.queue_draw(), area)
         ensure()
+        def swiped(_g, dx, _dy):
+            if abs(dx) > 40:
+                area.move(-1 if dx > 0 else 1)
+        Gtk.GestureDrag.new(area).connect("drag-end", swiped)
         return area

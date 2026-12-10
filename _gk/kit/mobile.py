@@ -23,8 +23,11 @@ class _Mobile:
         stack.narrow = lambda: stack.set_visible_child_name("narrow")
         return stack
 
-    def bottom_nav(self, items, active=0, cb=None):
-        """A touch tab bar: items = [(icon, label)]. Returns the bar; .select(i) updates it silently."""
+    def bottom_nav(self, items, active=0, cb=None, on_reselect=None):
+        """A touch tab bar: items = [(icon, label)] or [(icon, label, badge)]. .select(i) updates it silently,
+        .set_badge(i, text); on_reselect(i) fires when the already-active item is tapped (scroll to top)."""
+        cur = [active]
+        badges = {}
         bar = Gtk.Box(homogeneous=True)
         bar.get_style_context().add_class("gk-bottomnav")
         bar.set_margin_bottom(self.t["safeBottom"])       # the gesture bar / rounded corner inset
@@ -41,13 +44,38 @@ class _Mobile:
             col.set_valign(Gtk.Align.CENTER)
             img = Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.BUTTON)
             img.set_pixel_size(22)
-            col.pack_start(img, False, False, 0)
+            ov = Gtk.Overlay()
+            ov.add(img)
+            badge = self.label(str(item[2]) if len(item) > 2 and item[2] else "", "gk-nav-badge")
+            badge.set_halign(Gtk.Align.END)
+            badge.set_valign(Gtk.Align.START)
+            badge.set_no_show_all(True)
+            ov.add_overlay(badge)
+            col.pack_start(ov, False, False, 0)
             col.pack_start(self.label(label, "gk-caption", 0.5), False, False, 0)
             b.add(col)
-            b.connect("clicked", lambda _b, k=i: (select(k), cb and cb(k)))
+            def clicked(_b, k=i):
+                if k == cur[0] and on_reselect:
+                    on_reselect(k)
+                else:
+                    select(k)
+                    cur[0] = k
+                    if cb:
+                        cb(k)
+            b.connect("clicked", clicked)
             btns[i] = b
+            badges[i] = badge
             bar.pack_start(b, True, True, 0)
+        def set_badge(i, text):
+            b = badges.get(i)
+            if b is not None:
+                b.set_text(str(text or ""))
+                b.set_visible(bool(text))
         bar.select = select
+        bar.set_badge = set_badge
+        for i, item in enumerate(items):
+            if len(item) > 2 and item[2]:
+                set_badge(i, item[2])
         select(active)
         return bar
 
@@ -76,8 +104,17 @@ class _Mobile:
                 on_close()
         drag = Gtk.GestureDrag.new(rev)
         drag.connect("drag-end", lambda _g, _x, dy: dy > 40 and close())
-        rev.open = lambda: rev.set_reveal_child(True)
+        scrim = Gtk.EventBox()
+        scrim.get_style_context().add_class("gk-scrim")
+        scrim.connect("button-press-event", lambda *_: (close(), True)[1])
+
+        def open_():
+            scrim.show()
+            rev.set_reveal_child(True)
+        rev.open = open_
         rev.close = close
+        parent.add_overlay(scrim)
+        scrim.hide()
         parent.add_overlay(rev)
         rev.show_all()
         return rev
@@ -609,3 +646,66 @@ class _Mobile:
         win.add(section)                                  # ShortcutsWindow is a container of sections
         win.show_all()
         return win
+
+    def mobile_shell(self, items, pages, active=0, on_page=None):
+        """The phone app shell: a bottom nav over swipeable pages, kept in sync. .go(i), .nav, .pager.
+        items as in bottom_nav, pages as in pager."""
+        nav = self.bottom_nav(items, active, lambda i: go(i))
+        pg = self.pager(pages, active, lambda i: (nav.select(i), on_page and on_page(i)))
+
+        def go(i):
+            pg.go(i)
+            nav.select(i)
+            if on_page:
+                on_page(i)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        box.pack_start(pg, True, True, 0)
+        box.pack_start(nav, False, False, 0)
+        box.nav, box.pager, box.go = nav, pg, go
+        return box
+
+    def back_action(self, win, cb):
+        """One back action: Escape and a left-edge swipe both call cb()."""
+        self.keys(win, {"esc": cb})
+        self.swipe_back(win, cb)
+        return win
+
+    def selection_mode(self, listbox, on_change=None):
+        """Long-press a row to start selecting; further taps toggle rows instead of opening them.
+        on_change(set of rows). Returns the listbox with .selected(), .exit()."""
+        st = {"on": False, "sel": set()}
+
+        def paint():
+            for r in listbox.get_children():
+                r.get_style_context().add_class("selected") if r in st["sel"] else r.get_style_context().remove_class("selected")
+            if on_change:
+                on_change(set(st["sel"]))
+
+        def toggle(row):
+            st["sel"].discard(row) if row in st["sel"] else st["sel"].add(row)
+            paint()
+
+        def hold(_x, y):
+            row = listbox.get_row_at_y(int(y))
+            if row is not None:
+                st["on"] = True
+                toggle(row)
+
+        def press(_w, ev):
+            if not st["on"]:
+                return False
+            row = listbox.get_row_at_y(int(ev.y))
+            if row is not None:
+                toggle(row)
+                return True
+            return False
+        self.long_press(listbox, hold)
+        listbox.connect("button-press-event", press)
+        listbox.selected_rows = lambda: set(st["sel"])
+
+        def exit_():
+            st["on"] = False
+            st["sel"].clear()
+            paint()
+        listbox.exit_selection = exit_
+        return listbox

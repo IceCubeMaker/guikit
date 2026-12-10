@@ -34,4 +34,8 @@ def mobile_css(c, t):
 .gk-section-group {{ background: alpha({fg}, 0.05); border-radius: {r}px; padding: 2px; }}
 .gk-section-list {{ margin: 0 2px; }}
 .gk-imageview {{ border-radius: {r}px; }}
+.gk-nav-badge {{ background: {ac}; color: #{c['onAccent']}; border-radius: 99px; padding: 0 5px;
+                 font-size: {11 * t['fontScale'] / 100 * 0.72:.1f}pt; font-weight: 700; margin: 2px; }}
+.gk-scrim {{ background: alpha(black, 0.45); }}
+.gk-nav-badge:disabled {{ opacity: 0.5; }}
 """

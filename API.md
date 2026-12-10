@@ -75,7 +75,7 @@ Read this instead of guikit.py. Rules and look: README.md. Copyable app shapes: 
 - `dialog(parent, title, body=None, content=None, buttons=(('OK', 'primary', True),), width=380)` — A modal sheet in kit style.
 - `confirm(parent, title, body, cb, ok='OK', danger=False)` — Ask yes/no; cb() only if confirmed.
 - `ask(parent, title, cb, text='', body=None, ok='OK', placeholder='', select_stem=True)` — Ask for one line of text; cb(text) on OK/Enter (never with an empty string).
-- `field(text='', placeholder='', on_change=None, on_activate=None, password=False)` — A rounded text field (the form kind, not the big launcher entry).
+- `field(text='', placeholder='', on_change=None, on_activate=None, password=False, purpose=None)` — A rounded text field (the form kind, not the big launcher entry).
 - `form_row(label, widget, hint='')` — A labelled form control stacked vertically: small bold label, the control, optional hint below.
 - `dropdown(options, active, cb)` — A styled combo.
 - `picker(items, active=None, cb=None, title='', placeholder='Search')` — A searchable choice for long lists (models, folders, agents): a combo-style button showing the choi…

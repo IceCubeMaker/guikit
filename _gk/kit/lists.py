@@ -324,13 +324,23 @@ class _Lists:
         return d
 
     # ── v3 widgets: forms, groups, stats, tabs, meters ───────────────────
-    def field(self, text="", placeholder="", on_change=None, on_activate=None, password=False):
+    def field(self, text="", placeholder="", on_change=None, on_activate=None, password=False, purpose=None):
         """A rounded text field (the form kind, not the big launcher entry). Returns the Gtk.Entry."""
         e = Gtk.Entry()
         e.set_text(text)
         e.set_placeholder_text(placeholder)
         e.set_visibility(not password)
         e.get_style_context().add_class("gk-field")
+        if purpose:                                  # tell the on-screen keyboard which layout to show
+            ip, ih = Gtk.InputPurpose, Gtk.InputHints
+            e.set_input_purpose({"number": ip.NUMBER, "digits": ip.DIGITS, "phone": ip.PHONE, "email": ip.EMAIL,
+                                 "url": ip.URL, "name": ip.NAME, "password": ip.PASSWORD,
+                                 "pin": ip.PIN}.get(purpose, ip.FREE_FORM))
+            hints = {"number": ih.DIGITS_ONLY | ih.NO_AUTOCOMPLETION, "digits": ih.DIGITS_ONLY,
+                     "phone": ih.NO_AUTOCOMPLETION, "email": ih.NO_AUTOCOMPLETION | ih.LOWERCASE,
+                     "url": ih.NO_AUTOCOMPLETION | ih.NO_SPELLCHECK, "pin": ih.DIGITS_ONLY,
+                     "password": ih.NO_AUTOCOMPLETION | ih.NO_SPELLCHECK}.get(purpose, ih.NONE)
+            e.set_input_hints(hints)
         self.sfx_entry(e)
         if self.t["fieldClear"]:
             e.set_icon_from_icon_name(Gtk.EntryIconPosition.SECONDARY, "edit-clear-symbolic")
