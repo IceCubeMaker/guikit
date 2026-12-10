@@ -301,3 +301,16 @@ def grade(c, t):
         )
         out[k] = "%02x%02x%02x" % (round(r * 255), round(g_ * 255), round(b * 255))
     return out
+
+
+def desktop_entry(path):
+    """{name, icon, exec, terminal, categories, comment} from a .desktop file (pyxdg), or {} when it cannot be
+    read or pyxdg is not installed. Localised Name/Comment follow the user's locale."""
+    try:
+        from xdg.DesktopEntry import DesktopEntry
+        entry = DesktopEntry(str(path))
+    except Exception:                                       # no pyxdg, or not a desktop file
+        return {}
+    return {"name": entry.getName(), "icon": entry.getIcon(), "exec": entry.getExec(),
+            "terminal": entry.getTerminal(), "categories": entry.getCategories(),
+            "comment": entry.getComment()}

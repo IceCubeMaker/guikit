@@ -79,12 +79,18 @@
               (pkgs.python3.withPackages (ps: [
                 ps.pygobject3
                 ps.pycairo
+                ps.pygments   # kit.code_block(lang=...)
+                ps.pyxdg      # guikit.desktop_entry()
+                ps.pillow     # kit.photo() EXIF orientation
+                ps.python-barcode  # kit.barcode()
               ]))
             ];
             nativeBuildInputs = [
               pkgs.gobject-introspection
               pkgs.gtk3
               pkgs.pkg-config
+              pkgs.librsvg pkgs.libheif pkgs.libavif pkgs.webp-pixbuf-loader  # extra GdkPixbuf loaders
+              pkgs.graphviz  # kit.dot()
             ];
           };
         }

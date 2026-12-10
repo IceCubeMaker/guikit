@@ -290,6 +290,24 @@ class _Stat:
         self.on_change(lambda _k=None: area.queue_draw(), area)
         return area
 
+    def photo(self, path, size=160):
+        """A photo thumbnail honouring EXIF orientation (Pillow), scaled to fit `size`; plain pixbuf without it."""
+        try:
+            import io
+            from PIL import Image, ImageOps
+            im = ImageOps.exif_transpose(Image.open(path))
+            im.thumbnail((size, size))
+            buf = io.BytesIO()
+            im.convert("RGBA").save(buf, "PNG")
+            loader = GdkPixbuf.PixbufLoader()
+            loader.write(buf.getvalue())
+            loader.close()
+            img = Gtk.Image.new_from_pixbuf(loader.get_pixbuf())
+            img.set_pixel_size(size)
+            return img
+        except Exception:
+            return self.svg(path, size)
+
     def qr(self, text, size=260):
         """A QR code for `text` (needs the python `segno` package; without it a text note). Dark modules on whichever of
         bg/fg is lighter, so a phone camera reads it in any theme."""

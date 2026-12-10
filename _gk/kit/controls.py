@@ -1,5 +1,6 @@
 """The basic control set: buttons, labels, fields, headers, rows, lists, search, chips."""
-from ..base import Gdk, Gtk, Pango, os
+from ..base import GLib, GdkPixbuf, Gdk, Gtk, Pango, os
+from ..proc import sh
 from ..css.base import CHIP_ROLES
 from ..util import accel, esc
 
@@ -65,78 +66,41 @@ class _Controls:
         return s
 
     def date_picker(self, date=None, cb=None):
-        """A styled month calendar with header navigation and a Today link. .get_date() returns datetime.date; .set_date(d)."""
+        """A styled month calendar with a Today link; prev/next month (and the year menu) are Gtk.Calendar's own.
+        .get_date() returns datetime.date; .set_date(d)."""
         import datetime
         today = datetime.date.today()
         date = date or today
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=self.token("gap"))
         box.get_style_context().add_class("gk-calendar")
-        header = Gtk.Box(spacing=self.token("gap"))
-        header.get_style_context().add_class("gk-calendar-header")
-        month_label = self.label(date.strftime("%B %Y"), "gk-name")
-        month_label.set_halign(Gtk.Align.CENTER)
-        prev_btn = self.button("‹", None, "ghost icon")
-        next_btn = self.button("›", None, "ghost icon")
         today_btn = self.button("Today", None, "ghost")
+        today_btn.set_halign(Gtk.Align.END)
         today_btn.get_style_context().add_class("gk-calendar-today")
-        header.pack_start(prev_btn, False, False, 0)
-        header.pack_start(month_label, True, True, 0)
-        header.pack_end(today_btn, False, False, 0)
-        header.pack_end(next_btn, False, False, 0)
         cal = Gtk.Calendar()
         cal.get_style_context().add_class("gk-calendar-grid")
-        cal.set_property("show-heading", False)
-
-        def sync_header():
-            y, m, _ = cal.get_date()
-            month_label.set_text(datetime.date(y, m + 1, 1).strftime("%B %Y"))
-
-        def set_date(d):
-            cal.handler_block_by_func(day_selected)
-            cal.select_month(d.month - 1, d.year)
-            cal.select_day(d.day)
-            cal.handler_unblock_by_func(day_selected)
-            sync_header()
 
         def get_date():
             y, m, d = cal.get_date()
             return datetime.date(y, m + 1, d)
 
-        def shift_month(delta):
-            y, m, d = cal.get_date()
-            nm = m + delta
-            ny = y
-            while nm < 0:
-                nm += 12
-                ny -= 1
-            while nm > 11:
-                nm -= 12
-                ny += 1
-            cal.handler_block_by_func(day_selected)
-            cal.select_month(nm, ny)
+        def set_date(d, notify=False):
+            cal.handler_block_by_func(day_selected)     # moving the selection is not a click
+            cal.select_month(d.month - 1, d.year)
+            cal.select_day(d.day)
             cal.handler_unblock_by_func(day_selected)
-            sync_header()
+            if notify and cb:
+                cb(d)
 
         def day_selected(_cal):
-            sync_header()
             if cb:
                 cb(get_date())
 
-        def today_clicked(_b):
-            set_date(today)
-            if cb:
-                cb(today)
-
-        prev_btn.connect("clicked", lambda _b: shift_month(-1))
-        next_btn.connect("clicked", lambda _b: shift_month(1))
-        today_btn.connect("clicked", today_clicked)
-        cal.connect("month-changed", lambda _cal: sync_header())
         cal.connect("day-selected", day_selected)
+        today_btn.connect("clicked", lambda _b: set_date(today, notify=True))
         set_date(date)
-        box.pack_start(header, False, False, 0)
+        box.pack_start(today_btn, False, False, 0)
         box.pack_start(cal, True, True, 0)
-        box.get_date = get_date
-        box.set_date = set_date
+        box.get_date, box.set_date = get_date, set_date
         return box
 
     def _slider_wheel(self, w, e):
@@ -370,14 +334,15 @@ class _Controls:
         win.connect("key-press-event", on_key)
 
     def search(self, placeholder="Search", on_change=None, on_activate=None, glyph="⌕"):
-        """A pill-shaped search field. `.entry` is the Gtk.Entry; focus ring follows focus."""
+        """A pill-shaped search field (Gtk.SearchEntry: its own magnifier, clear button and Esc). `.entry` is the
+        widget; `glyph` still adds a leading label instead of the stock magnifier when one is passed."""
         box = Gtk.Box(spacing=8)
         box.get_style_context().add_class("gk-search")
-        box.pack_start(self.label(glyph, "gk-dim", 0.5), False, False, 0)
-        e = Gtk.Entry()
+        if glyph and glyph != "⌕":
+            box.pack_start(self.label(glyph, "gk-dim", 0.5), False, False, 0)
+        e = Gtk.SearchEntry()
         e.set_placeholder_text(placeholder)
         e.set_hexpand(True)
-        e.set_has_frame(False)
         box.pack_start(e, True, True, 0)
         box.entry = e
         self.sfx_entry(e)
@@ -559,6 +524,48 @@ class _Controls:
         img.set_from_icon_name(name if theme.has_icon(name) else fallback, Gtk.IconSize.DIALOG)
         img.set_pixel_size(size or self.t["iconSize"])
         return img
+
+    def svg(self, path, size=None):
+        """An image file rendered crisp at `size`: SVG goes through the vector loader, so it scales cleanly
+        (falls back to a missing-image icon when the file cannot be read)."""
+        size = int(size or self.t["iconSize"] * 2)
+        img = Gtk.Image()
+        try:
+            img.set_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(path, size, size))
+        except (GLib.Error, OSError):
+            img.set_from_icon_name("image-missing", Gtk.IconSize.DIALOG)
+        img.set_pixel_size(size)
+        return img
+
+    def dot(self, source, size=None):
+        """A Graphviz diagram: `source` is DOT, laid out by `dot -Tsvg` and drawn crisp at `size`.
+        For graphs too big to hand-lay-out (flowgraph) -- call graphs, dependency trees."""
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            src, out = os.path.join(d, "g.dot"), os.path.join(d, "g.svg")
+            with open(src, "w") as f:
+                f.write(source)
+            code, _ = sh("dot", "-Tsvg", "-o", out, src)
+            if code == 0 and os.path.exists(out):
+                img = self.svg(out, size)
+                if img.get_pixbuf() is not None:            # not the fallback icon
+                    return img
+        return self.label("diagram unavailable", "gk-dim")
+
+    def barcode(self, data, kind="code128", width=240):
+        """A 1-D barcode (python-barcode: code128, ean13, ...) as a crisp image; the plain data without it."""
+        import tempfile
+        try:
+            import barcode as bc
+            from barcode.writer import SVGWriter
+            svg = bc.get_barcode_class(kind)(str(data), writer=SVGWriter()).render()
+            with tempfile.TemporaryDirectory() as d:
+                path = os.path.join(d, "b.svg")
+                with open(path, "wb") as f:
+                    f.write(svg.getvalue() if hasattr(svg, "getvalue") else svg)
+                return self.svg(path, width)
+        except Exception:                                   # no python-barcode / unknown symbology
+            return self.label(str(data), "gk-mono")
 
     def file_icon(self, name, is_dir=False, size=None, gicon=None):
         """An Image for a file or folder from its content type (no I/O on the file itself)."""

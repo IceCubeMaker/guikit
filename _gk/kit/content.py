@@ -383,9 +383,39 @@ class _Content:
         self.row_enter(b, "rowEnter", "rowEnterMs")
         return b
 
-    def code_block(self, text):
-        lb = self.label(text, "gk-code")
+    def code_block(self, text, lang=None):
+        """A monospace block. Pass `lang` ('python', 'bash', ...) to highlight it with Pygments in palette
+        colours; without Pygments (or a language) it is plain escaped text."""
+        lb = self.label("", "gk-code", markup=True)
         lb.set_ellipsize(Pango.EllipsizeMode.NONE)
         lb.set_line_wrap(bool(self.t["codeWrap"]))
         lb.set_selectable(bool(self.t["codeSelectable"]))
+        lb.set_can_focus(False)
+        lb.set_markup(self._mark(text, lang))
+        lb.select_region(0, 0)
         return lb
+
+    def _mark(self, text, lang=None):
+        """Pango markup for code: escaped, and coloured from the palette when Pygments knows the language."""
+        plain = GLib.markup_escape_text(text)
+        if not lang:
+            return plain
+        try:
+            from pygments import lex
+            from pygments.lexers import get_lexer_by_name
+            from pygments.token import Comment, Keyword, Name, Number, Operator, String
+        except ImportError:
+            return plain
+        try:
+            tokens = lex(text, get_lexer_by_name(lang))
+        except Exception:                                  # unknown language: plain
+            return plain
+        roles = ((Comment, "dim"), (Keyword, "accent"), (String, "ok"), (Number, "peach"),
+                 (Name.Function, "link"), (Name.Class, "teal"), (Name.Decorator, "peach"),
+                 (Name.Builtin, "info"), (Operator, "sub"))
+        out = []
+        for ttype, val in tokens:
+            role = next((r for t, r in roles if ttype in t), None)
+            esc_val = GLib.markup_escape_text(val)
+            out.append(f'<span foreground="#{self.c[role]}">{esc_val}</span>' if role else esc_val)
+        return "".join(out)

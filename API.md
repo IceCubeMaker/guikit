@@ -41,7 +41,7 @@ Read this instead of guikit.py. Rules and look: README.md. Copyable app shapes: 
 - `chip(text, kind='')` — A pill label.
 - `section(text)`
 - `slider(lo, hi, value, cb, step=1, marks=None)`
-- `date_picker(date=None, cb=None)` — A styled month calendar with header navigation and a Today link.
+- `date_picker(date=None, cb=None)` — A styled month calendar with a Today link; prev/next month (and the year menu) are Gtk.Calendar's o…
 - `switch(active, cb)`
 - `toast()` — A one-line status label at the bottom of a window; call .say(text, kind) on it.
 - `scrolled(child, min_h=300, max_h=520)` — A vertical scroller that is as tall as its content, up to max_h (then it scrolls).
@@ -52,7 +52,7 @@ Read this instead of guikit.py. Rules and look: README.md. Copyable app shapes: 
 - `app_window(app, title, width, height, app_id=None, *right)` — A full application window: solid, rounded, undecorated, with its own draggable title bar (title on…
 - `keys(win, table)` — Shortcuts: {"ctrl+f": fn, "esc": fn, ...}.
 - `pad_ui(win)` — Make a window controller-navigable even when Steam started it (a Big Picture tile): while it is ope…
-- `search(placeholder='Search', on_change=None, on_activate=None, glyph='⌕')` — A pill-shaped search field.
+- `search(placeholder='Search', on_change=None, on_activate=None, glyph='⌕')` — A pill-shaped search field (Gtk.SearchEntry: its own magnifier, clear button and Esc).
 - `segmented(options, active, cb)` — A pill of mutually exclusive buttons.
 - `kbd(text)`
 - `hints(pairs)` — A footer line of key hints: [("↵", "open"), ("^F", "find")].
@@ -63,6 +63,9 @@ Read this instead of guikit.py. Rules and look: README.md. Copyable app shapes: 
 - `sidebar(entries, on_pick, follow_focus=False)` — A rounded side list.
 - `crumbs(on_go)` — A breadcrumb bar for a filesystem path: .set_path(path); on_go(path) when a part is clicked.
 - `icon(name, size=None, fallback='text-x-generic')` — A themed icon image at the iconSize token (or `size`).
+- `svg(path, size=None)` — An image file rendered crisp at `size`: SVG goes through the vector loader, so it scales cleanly (f…
+- `dot(source, size=None)` — A Graphviz diagram: `source` is DOT, laid out by `dot -Tsvg` and drawn crisp at `size`.
+- `barcode(data, kind='code128', width=240)` — A 1-D barcode (python-barcode: code128, ean13, ...) as a crisp image; the plain data without it.
 - `file_icon(name, is_dir=False, size=None, gicon=None)` — An Image for a file or folder from its content type (no I/O on the file itself).
 - `listbox(multiple=False, on_activate=None)` — A Gtk.ListBox with kit styling and keyboard navigation; rows come from list_row().
 - `list_row(icon=None, title='', sub='', right=None, markup=False)` — A Gtk.ListBoxRow built like row(): .title / .sub labels, `.cols` box for extra right-hand columns.
@@ -86,6 +89,7 @@ Read this instead of guikit.py. Rules and look: README.md. Copyable app shapes: 
 - `spark(values=(), width=120, height=32, role='accent')` — A filled sparkline in palette colours.
 - `avatar(text, size=36, role=None, glyph=None)` — A round monogram (or an emoji `glyph`).
 - `portrait(name, size=160, role=None, glyph=None, image=None)` — A big round avatar drawn with cairo: a photo (`image` path), an emoji `glyph` or a monogram on a pa…
+- `photo(path, size=160)` — A photo thumbnail honouring EXIF orientation (Pillow), scaled to fit `size`; plain pixbuf without i…
 - `qr(text, size=260)` — A QR code for `text` (needs the python `segno` package; without it a text note).
 - `glass(widget, radius=22, strong=False)` — Make `widget` (any container) a frosted-glass pane: the blurred wallpaper of the nearest `backdrop(…
 - `pane(child, pad=24, radius=26, strong=False)` — A padded glass panel around `child`.
@@ -115,7 +119,7 @@ Read this instead of guikit.py. Rules and look: README.md. Copyable app shapes: 
 - `osd(icon='audio-volume-high-symbolic', value=0.0, text=None)` — An on-screen display pill (volume, brightness): icon, level bar, value.
 - `link(text, cb=None)` — An inline text link button.
 - `bubble(child=None, mine=False)` — A chat message: a soft rounded box (your own messages tinted with the accent, `.error` class for fa…
-- `code_block(text)`
+- `code_block(text, lang=None)` — A monospace block.
 - `terminal(argv, cwd=None, env=None, on_exit=None, on_enter=None, on_activity=None, scrollback=20000, restart=True)` — A real terminal (Vte) running argv in cwd, in the theme's ANSI colours and mono font.
 - `diff_view(diff_text='', on_hunk=None, files=True)` — A unified diff (git diff output) in the mono font: old / new line numbers in a dim gutter, added an…
 - `md_inline(text)` — Pango markup for one line of markdown: `code`, **bold**, *em* / _em_, [links](url); the rest escape…
@@ -175,6 +179,7 @@ Read this instead of guikit.py. Rules and look: README.md. Copyable app shapes: 
 - `ago(ts, now=None)` — '3 min ago', 'yesterday', '12 Mar' ...
 - `accel(spec)` — 'ctrl+shift+n' -> (keyval, modifier mask).
 - `grade(c, t)` — Colour grade of the whole palette: saturation / brightness / hue shift tokens (no-op at 100/100/0).
+- `desktop_entry(path)` — {name, icon, exec, terminal, categories, comment} from a .desktop file (pyxdg), or {} when it canno…
 - `scope_css(css, prefix)` — Restrict a flat stylesheet to descendants of `prefix` (a selector), so one window can carry its own…
 - `load_element_colors()` — {element: {role: rrggbb}} from the installed theme (ui-colors.json) with ui.local.json's live edits…
 - `element_css(c, t, font, ec)` — Extra rules that give each element in `ec` its own palette (appended after the normal stylesheet).
