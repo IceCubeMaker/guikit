@@ -4,7 +4,7 @@ back, pull-to-refresh, a pager with dots, snackbars, long press and larger hit t
 Everything is built on Gtk gestures (GestureDrag / GestureSwipe / GestureLongPress) and Revealers,
 so there is no dependency beyond GTK itself.  Sizes come from the touchSize / pullThreshold tokens.
 """
-from ..base import GLib, Gtk
+from ..base import GLib, Gdk, Gtk, Pango
 
 
 class _Mobile:
@@ -202,11 +202,32 @@ class _Mobile:
         return drag
 
     def long_press(self, w, cb, ms=500):
-        """Call cb(x, y) when `w` is pressed and held."""
-        lp = Gtk.GestureLongPress.new(w)
-        lp.set_delay(ms)
-        lp.connect("pressed", lambda _g, x, y: cb(x, y))
-        return lp
+        """Call cb(x, y) when `w` is pressed and held for `ms` (a timer, not GestureLongPress: that one
+        exposes no delay). Moving or releasing cancels it."""
+        st = {"tid": 0, "x": 0, "y": 0}
+
+        def cancel(*_a):
+            if st["tid"]:
+                GLib.source_remove(st["tid"])
+                st["tid"] = 0
+
+        def fire():
+            st["tid"] = 0
+            cb(st["x"], st["y"])
+            return False
+
+        def press(_w, ev):
+            st["x"], st["y"] = ev.x, ev.y
+            cancel()
+            st["tid"] = GLib.timeout_add(ms, fire)
+            return False
+        w.add_events(w.get_events() | Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK
+                     | Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK)
+        w.connect("button-press-event", press)
+        w.connect("button-release-event", cancel)
+        w.connect("motion-notify-event", cancel)
+        w.connect("leave-notify-event", cancel)
+        return w
 
     def hit_slop(self, w, px=None):
         """Give a small control a bigger touch target without changing its look (padding around it)."""
@@ -276,3 +297,59 @@ class _Mobile:
         if widget is not None:
             widget.connect("focus-in-event", lambda *_: (GLib.idle_add(reveal), False)[1])
         return scrolled
+
+    # ── navigation ──────────────────────────────────────────────────────
+    def appbar(self, title, back=None, actions=(), sub=""):
+        """A mobile top bar: an optional back button (`back` is its callback), the title (+ dim `sub`)
+        and action widgets on the right. Adds the top safe area itself; .set_title(t)."""
+        bar = Gtk.Box(spacing=8)
+        bar.get_style_context().add_class("gk-appbar")
+        bar.set_margin_top(self.t["safeTop"])
+        if back is not None:
+            b = self.button("‹", back, "ghost icon")
+            b.get_style_context().add_class("gk-appbar-back")
+            bar.pack_start(b, False, False, 0)
+        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        col.set_valign(Gtk.Align.CENTER)
+        t = self.label(title, "gk-appbar-title")
+        t.set_ellipsize(Pango.EllipsizeMode.END)
+        col.pack_start(t, False, False, 0)
+        if sub:
+            s = self.label(sub, "gk-sub")
+            s.set_ellipsize(Pango.EllipsizeMode.END)
+            col.pack_start(s, False, False, 0)
+        bar.pack_start(col, True, True, 0)
+        for w in actions:
+            bar.pack_end(w, False, False, 0)
+        bar.set_title = t.set_text
+        return bar
+
+    def action_sheet(self, parent, items, on_pick=None, title=""):
+        """A tappable list that pops out of `parent` (the mobile context menu): items = [(label, cb)] or
+        [(label, icon, cb)]; on_pick(label) is called too. Returns the Gtk.Popover."""
+        pop = Gtk.Popover.new(parent)
+        pop.get_style_context().add_class("gk-action-sheet")
+        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        if title:
+            col.pack_start(self.label(title, "gk-caption"), False, False, 0)
+        for item in items:
+            label, icon, cb = item if len(item) == 3 else (item[0], None, item[1])
+            row = Gtk.Button()
+            row.set_relief(Gtk.ReliefStyle.NONE)
+            row.set_can_focus(False)
+            row.get_style_context().add_class("gk-action-row")
+            inner = Gtk.Box(spacing=12)
+            if icon:
+                inner.pack_start(self.icon(icon), False, False, 0)
+            inner.pack_start(self.label(label, "gk-body"), True, True, 0)
+            row.add(inner)
+            row.connect("clicked", lambda _b, c=cb, l=label: (pop.popdown(), c(), on_pick and on_pick(l)))
+            col.pack_start(row, False, False, 0)
+        pop.add(col)
+        return pop
+
+    def long_press_menu(self, w, items, on_pick=None):
+        """Touch's right-click: long-press `w` to open its action sheet (items as in action_sheet)."""
+        pop = self.action_sheet(w, items, on_pick)
+        self.long_press(w, lambda _x, _y: pop.popup())
+        return w

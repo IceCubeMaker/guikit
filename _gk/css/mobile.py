@@ -17,4 +17,10 @@ def mobile_css(c, t):
 .gk-pager-dot.on {{ background: {ac}; }}
 .gk-swipe-action {{ margin: 2px 0 2px 6px; }}
 .gk-swipe-row {{ border-radius: {r}px; }}
+.gk-appbar {{ background: alpha({fg}, 0.06); padding: 8px 12px; border-bottom: 1px solid alpha({fg}, 0.08); }}
+.gk-appbar-title {{ font-size: {11 * t['fontScale'] / 100 * 1.15:.1f}pt; font-weight: 700; }}
+.gk-appbar-back {{ min-width: 40px; min-height: 40px; font-size: 20pt; padding: 0; background: transparent; }}
+.gk-action-sheet {{ padding: 8px; }}
+.gk-action-row {{ padding: 10px 12px; border-radius: {rr}px; background: transparent; border: none; }}
+.gk-action-row:hover {{ background: alpha({fg}, 0.07); }}
 """
