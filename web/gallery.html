@@ -1,0 +1,134 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>guikit web</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link id="gk-css" rel="stylesheet" href="/guikit.css"><script src="/guikit.js" defer></script>
+<style>body{margin:0;background:var(--gk-bg);color:var(--gk-fg);font:calc(15px*var(--gk-font-k,1))/1.5 system-ui,sans-serif;padding:24px}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:14px}h2{margin:10px 0 0;color:var(--gk-sub);font-size:13px;letter-spacing:.06em;text-transform:uppercase}</style></head>
+<body class="gk"><div class="wrap">
+<div class="gk-h1">guikit web</div><div class="gk-caption">Widgets for HTML apps. Same tokens and palette as the GTK kit; edit them in ui-studio and this page restyles within 2 s.</div>
+
+<h2>Buttons</h2>
+<div class="gk-card gk-row"><button class="gk-btn primary">Primary</button><button class="gk-btn tonal">Tonal</button><button class="gk-btn">Default</button><button class="gk-btn ghost">Ghost</button><button class="gk-btn danger">Danger</button><button class="gk-btn ok">Ok</button><button class="gk-btn sm">Small</button><button class="gk-btn ghost xs">Extra small</button><button class="gk-btn" disabled>Disabled</button></div>
+
+<h2>Chips, tabs, segmented, fields</h2>
+<div class="gk-card gk-stack"><div class="gk-row"><span class="gk-badge">3</span><span class="gk-chip">chip</span><span class="gk-chip accent">accent</span><span class="gk-chip ok">ok</span><span class="gk-chip warn">warn</span><span class="gk-chip bad">bad</span><span class="gk-chip dim">dim</span><span class="gk-kbd">Ctrl</span><span class="gk-kbd">K</span></div>
+<div class="gk-row"><div class="gk-tabs"><button aria-selected="true">Study</button><button>Skills</button><button>Subjects</button></div><div class="gk-seg"><button class="on">Day</button><button>Week</button><button>All</button></div></div>
+<input class="gk-field" placeholder="Text field"><textarea class="gk-field" rows="2" placeholder="Text area"></textarea></div>
+
+<h2>Meters, rings, stats</h2>
+<div class="gk-card gk-stack"><div class="gk-meter" style="--v:.4"><i></i></div><div class="gk-meter ok" style="--v:.7"><i></i></div><div class="gk-meter warn thick" style="--v:.55"><i></i></div><div class="gk-meter bad thin" style="--v:.25"><i></i></div>
+<div class="gk-row"><div class="gk-ring" style="--v:.72"><b>72</b></div><div class="gk-ring ok" style="--v:.4"><b>40</b></div><div class="gk-stat"><b>267</b><span>words</span></div><div class="gk-stat"><b>94%</b><span>mastery</span></div><span class="gk-delta">80% → <b>94%</b><span class="gk-meter ok" style="--v:.94"><i></i></span></span></div></div>
+
+<h2>Multiple choice</h2>
+<div class="gk-card"><div class="gk-opts"><button class="gk-opt"><span class="gk-k">1</span> An option</button><button class="gk-opt sel"><span class="gk-k">2</span> Selected</button><button class="gk-opt right"><span class="gk-k">3</span> Right answer</button><button class="gk-opt wrong"><span class="gk-k">4</span> Wrong answer</button></div></div>
+
+<h2>Answer verdict + relation flow + inline prompt</h2>
+<div class="gk-card"><div class="gk-verdict ok"><div class="gk-vhead"><b>✦ Correct</b><span class="gk-delta">80% → <b>94%</b><span class="gk-meter ok" style="--v:.94"><i></i></span></span></div>
+<div class="gk-vbody"><b>tjenester</b>: Arbeid eller ytelser en virksomhet selger, i motsetning til fysiske varer.</div>
+<div class="gk-flow"><b class="gk-chip accent">tjenester</b><i>→</i><span class="gk-flow-l">leads to</span><span class="gk-chip known">offentlig tjeneste</span></div>
+<div class="gk-vtools"><button class="gk-btn ghost xs">✎ Fix definition</button><a href="#">▥ Store norske leksikon: tjeneste</a></div></div>
+<div class="gk-verdict" style="margin-top:8px"><div class="gk-vhead"><span><b>«ytelser»</b> isn’t in your word list yet.</span><span class="gk-row" style="gap:6px"><button class="gk-btn tonal xs">✎ I’ll write it</button><button class="gk-btn tonal xs">⌕ Find it for me</button></span></div></div>
+<div class="gk-row end" style="margin-top:10px"><button class="gk-btn primary">→ Next</button><span class="gk-grow"></span><button class="gk-btn ghost xs">◌ I wonder…</button><button class="gk-btn ghost xs">Delete card and results</button></div></div>
+
+
+<h2>Touch sizes, switch, settings rows</h2>
+<div class="gk-card gk-stack"><div class="gk-row"><button class="gk-btn primary lg">Large primary</button><button class="gk-btn lg">Large</button><button class="gk-btn link">Link button</button></div>
+<div class="gk-group-title">Study</div><div class="gk-group"><div class="gk-setting"><div><b>Spaced scheduling</b><small>Cards come back when you are about to forget them.</small></div><label class="gk-switch"><input type="checkbox" role="switch" checked aria-label="Spaced scheduling"><i></i></label></div>
+<div class="gk-setting"><div><b>Pause look-ups</b><small>Stops fetching definitions.</small></div><label class="gk-switch"><input type="checkbox" role="switch" aria-label="Pause look-ups"><i></i></label></div></div></div>
+
+<h2>List rows, tappable words, skeleton, action bar</h2>
+<div class="gk-card gk-stack"><div class="gk-li tap"><div class="gk-li-main"><b>egenkapital</b><small>Best 60% · 2 definitions</small></div><span class="gk-chip">BAL1400</span></div>
+<p class="gk-read">Regnskap er en <span class="gk-token">oppstilling</span> over <span class="gk-token on">inntekter</span>, kostnader og gjeld.</p>
+<div class="gk-skeleton" style="height:48px"></div>
+<div class="gk-actionbar" style="position:static"><div class="gk-row"><button class="gk-btn danger lg block">No <span class="gk-kbd">1</span></button><button class="gk-btn primary lg block">Sure <span class="gk-kbd">3</span></button></div></div>
+<div class="gk-row"><button class="gk-btn" onclick="document.getElementById('demo-sheet').hidden=false">Open sheet</button><button class="gk-btn ghost icon" aria-label="More">⋯</button></div></div>
+<div id="demo-sheet" class="gk-sheet-wrap" hidden onclick="this.hidden=true"><div class="gk-sheet" role="menu"><div class="gk-sheet-title">More for this word</div><button class="gk-menu-item" role="menuitem"><span>✓</span><div>I know this word<small>Counts as fully known</small></div></button><button class="gk-menu-item danger" role="menuitem"><span>⊘</span><div>Hide this word</div></button></div></div>
+
+<h2>Activity (background work)</h2>
+<div class="gk-activity busy"><div class="gk-act-head"><span class="gk-spin"></span><b>Finding words</b><span class="gk-chip accent">BAL1400 Regnskap</span><span class="gk-act-time">0:42</span></div>
+<div class="gk-act-sub">Pulling the terms you need to know out of the syllabus, one batch of topics at a time, and linking what builds on what.</div><div class="gk-meter thin indet"><i></i></div>
+<div class="gk-act-facts"><span>1 AI request running · qwen3:4b · on this laptop</span><span>3 of 10 AI tasks this hour</span><span>267 words in the library now</span></div>
+<div class="gk-act-last"><span>Last run</span> Checking new words · BAL1400 Regnskap · +0 words · 2 min ago</div></div>
+<div class="gk-activity idle"><div class="gk-act-head"><span class="gk-dot"></span><b>Material is up to date</b><span class="gk-chip dim">idle</span></div><div class="gk-act-sub">The app keeps improving your material while you study. It starts the next step when you are active.</div></div>
+
+<h2>Banners, toast</h2>
+<div class="gk-stack"><div class="gk-banner">Info banner</div><div class="gk-banner warn">Warning banner</div><div class="gk-banner bad">Error banner</div><div><button class="gk-btn" onclick="gk.toast('Saved')">Show toast</button></div></div>
+
+<h2>Diff, conversation</h2>
+<div class="gk-card gk-stack"><div class="gk-diff"><div class="gk-diff-file"><b>tools/ai-hub/README.md</b><button class="gk-btn ghost xs">Undo file</button></div>
+<div class="gk-diff-body"><div class="h"><span>@@ -3,3 +3,4 @@ One record</span><button class="gk-btn ghost xs">Undo hunk</button></div><div> Packaged and started by hub.nix.</div><div class="d">-Old line that was removed</div><div class="a">+New line that was added, long enough that it scrolls sideways on a phone instead of wrapping</div><div> unchanged context</div></div></div>
+<div class="gk-msgs"><div class="gk-msg me">Fix the login bug in server.py</div><div class="gk-step"><span>◉</span><code>read server.py</code></div><div class="gk-step on"><span>✎</span><code>server.py</code></div><div class="gk-step"><span>$</span><code>python3 -m unittest</code></div><div class="gk-msg">Fixed: the session cookie was compared before it was decoded.<small>claude · 2 min ago</small></div><div class="gk-msg bad">Run failed: exit 1</div></div></div>
+
+<h2>Twins of the GTK agent widgets (status, diffstat, avatar, empty, fab, accordion, search, filters, decision, bars, kv)</h2>
+<div class="gk-card gk-stack">
+<div class="gk-row"><span class="gk-status idle"></span>idle <span class="gk-status running"></span>running <span class="gk-status waiting"></span>waiting <span class="gk-status review"></span>review <span class="gk-status ok"></span>ok <span class="gk-status error"></span>error</div>
+<div class="gk-row"><span id="g-ds"></span><span id="g-av"></span></div>
+<div class="gk-filters"><button class="gk-chip" aria-pressed="true">All <b>12</b></button><button class="gk-chip">Working <b>2</b></button><button class="gk-chip">Needs you <b>1</b></button><button class="gk-chip">Claude</button><button class="gk-chip">opencode</button><button class="gk-chip">⚙ Automations</button></div>
+<label class="gk-search"><span>⌕</span><input placeholder="Search sessions"><button type="button" aria-label="Clear">✕</button></label>
+<details class="gk-accordion"><summary>server.py <small>+12 −3</small></summary><div>Accordion body: kit.accordion(title, child).</div></details>
+<div class="gk-decision"><p>Edit waiting: README.md</p><input class="gk-field" placeholder="Reason (optional)"><div class="gk-row"><button class="gk-btn danger">Reject</button><button class="gk-btn primary">Approve</button></div></div>
+<div class="gk-bars"><div style="--v:.3" data-l="Mo"><i></i></div><div style="--v:.8" data-l="Tu"><i></i></div><div style="--v:.5" data-l="We"><i></i></div><div style="--v:1" data-l="Th"><i></i></div><div style="--v:.2" data-l="Fr"><i></i></div></div>
+<dl class="gk-kv"><dt>Model</dt><dd>opencode/big-pickle</dd><dt>Folder</dt><dd>~/todo-server</dd></dl>
+<div class="gk-empty"><span>◌</span><b>No sessions yet</b><small>Start an agent and it shows up here.</small><button class="gk-btn primary">＋ Start</button></div>
+</div>
+
+<h2>Markdown (gk.md, twin of kit.markdown), grouped steps, picker (gk.picker, twin of kit.picker), graph (gk.graph, twin of kit.graph)</h2>
+<div class="gk-card gk-stack"><div id="g-md"></div>
+<details class="gk-steps"><summary>6 steps <span><span class="gk-chip">2 edits</span><span class="gk-chip dim">3 reads</span></span></summary><div class="gk-step"><span>◉</span><code>read server.py</code></div><div class="gk-step on"><span>✎</span><code>server.py</code></div></details>
+<div id="g-pick"></div><div id="g-graph"></div></div>
+<button class="gk-fab" aria-label="New" onclick="gk.toast('fab')">＋</button>
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  document.getElementById('g-ds').innerHTML = gk.diffstat(12, 3);
+  document.getElementById('g-av').innerHTML = gk.avatar('claude') + ' ' + gk.avatar('opencode') + ' ' + gk.avatar('reviewer', null, 'sm');
+  document.getElementById('g-md').innerHTML = gk.md('**Done.** I changed `server.py`:\n\n- fixed the *login* check\n- added a test\n\n```python\nprint("hi")\n```\n\n| file | change |\n|---|---|\n| a.py | +3 |');
+  var items = [{value: 'opencode/big-pickle', label: 'opencode/big-pickle', group: 'Free', badge: 'free', badgeKind: 'ok'},
+               {value: 'google/gemini-3.5-flash-lite', label: 'google/gemini-3.5-flash-lite', sub: 'your Google key', group: 'Free tier', badge: 'free tier', badgeKind: 'ok'},
+               {value: 'opencode/claude-sonnet-5-5', label: 'opencode/claude-sonnet-5-5', group: 'Paid', badge: 'paid', badgeKind: 'dim'}], cur = items[0].value;
+  var host = document.getElementById('g-pick');
+  function btn(){ host.innerHTML = gk.pickerButton(cur, 'tap to choose'); host.firstChild.onclick = function(){ gk.picker({title: 'Model', items: items, value: cur, onPick: function(v){ cur = v; btn(); }}); }; }
+  btn();
+  gk.graph(document.getElementById('g-graph'), {cols: ['Starts', 'Agents', 'Subagents'],
+    nodes: [{id: 't', label: '⚙ nightly', sub: 'at 03:00', col: 0, cls: 'trig'}, {id: 'o', label: 'orchestrator', sub: 'big-pickle', col: 1, state: 'running'},
+            {id: 'r', label: 'reviewer', sub: 'qwen', col: 2}, {id: 'e', label: 'executor', col: 2}],
+    edges: [{from: 't', to: 'o', cls: 'trig'}, {from: 'o', to: 'r'}, {from: 'o', to: 'e'}]});
+});
+</script>
+
+<h2>Lines (gk-lines, twin of kit.lines): a trigger and agent steps, like code</h2>
+<div class="gk-card"><ol class="gk-lines">
+<li class="trig"><span class="n">1</span><div class="ln"><div class="head"><b class="kw alt">WHEN</b> a run of orchestrator fails <span class="gk-chip warn">out of credits</span></div></div></li>
+<li class="done"><span class="n">2</span><div class="ln"><div class="head"><b class="kw">RUN</b> planner <span class="gk-chip ok">free</span></div><code class="arg">"Break this into steps: {input}"</code></div></li>
+<li class="running open"><span class="n">3</span><div class="ln"><div class="head"><b class="kw">RUN</b> executor <span class="gk-chip dim">paid</span><b class="kw warn">ON FAIL → 4</b><span class="more">▾</span></div><code class="arg">"Do: {previous}"</code><div class="edit"><input class="gk-field" value="Do: {previous}"></div></div></li>
+<li class="skipped"><span class="n">4</span><div class="ln"><div class="head"><b class="kw">RUN</b> executor-free <span class="gk-chip ok">free</span></div></div></li>
+<li class="add"><span class="n">+</span><button class="ln">Add a line</button></li></ol></div>
+
+<h2>Wide screens: rail navigation and list + detail (twins of kit.sidebar / kit.split)</h2>
+<div class="gk-card gk-stack"><p class="gk-caption">From 1000 px a <code>gk-bottomnav rail</code> becomes a left rail and <code>gk-split on</code> shows its aside (a list) beside the detail. Narrow the window to see the phone layout.</p>
+<div class="gk-split on" style="min-height:160px"><aside class="gk-group list" style="position:static;height:auto"><div class="gk-li tap" aria-current="true"><div class="gk-li-main"><b>Selected session</b><small>claude · ~/project</small></div></div><div class="gk-li tap"><div class="gk-li-main"><b>Another one</b><small>opencode</small></div></div></aside>
+<div class="gk-msgs" style="padding:12px"><div class="gk-msg me">The detail of what is picked on the left</div><div class="gk-msg">…shows here.</div></div></div></div>
+
+<h2>Photos (gk.imagegrid + gk.lightbox, twin of kit.imagegrid)</h2>
+<div class="gk-card"><div id="g-img"></div></div>
+<script>document.addEventListener('DOMContentLoaded', function(){
+  var items = [1,2,3,4,5,6,7].map(function(n){ var c = document.createElement('canvas'); c.width = 120; c.height = 90; var x = c.getContext('2d');
+    var s = getComputedStyle(document.body), roles = ['--gk-accent','--gk-teal','--gk-peach','--gk-ok','--gk-info','--gk-warn','--gk-link'];
+    x.fillStyle = s.getPropertyValue(roles[n - 1]) || 'gray'; x.fillRect(0, 0, 120, 90); return { src: c.toDataURL(), key: n, label: 'Photo ' + n, badge: n === 2 ? '★' : '' }; });
+  gk.imagegrid(document.getElementById('g-img'), { items: items, onOpen: function(i){ gk.lightbox(items, i, { actions: [{ label: 'Favourite', icon: 'check', run: function(){ gk.toast('★'); } }] }); } }); });</script>
+<h2>Month grid (gk.calgrid, twin of kit.calgrid)</h2>
+<div class="gk-card"><div id="g-cal"></div></div>
+<script>document.addEventListener('DOMContentLoaded', function(){ var d = new Date(), m = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'), t = m + '-' + String(d.getDate()).padStart(2, '0');
+  var marks = {}; marks[t] = [{ label: 'Lecture', role: 'accent' }, { label: 'Gym', role: 'teal' }]; marks[m + '-12'] = [{ label: 'Exam BAL2200', role: 'peach' }]; marks[m + '-20'] = [{ label: 'Dentist', role: 'ok' }, { label: 'Call', role: 'info' }, { label: 'Dinner', role: 'warn' }, { label: 'Late', role: 'link' }];
+  function draw(sel){ gk.calgrid(document.getElementById('g-cal'), { month: m, today: t, selected: sel, marks: marks, onPick: draw }); } draw(t); });</script>
+<h2>Icons (gk.icon), avatar with state, quiet state words</h2>
+<div class="gk-card gk-stack"><div class="gk-row wrap" id="g-icons"></div>
+<div class="gk-li"><span class="gk-avatar-st"><span class="gk-avatar r-teal">C</span><span class="gk-status running"></span></span><div class="gk-li-main"><b>A session that is working</b><small>Claude Code · ~/project</small></div><div class="side"><span class="gk-state accent">working</span><small>now</small></div></div>
+<div class="gk-li"><span class="gk-avatar-st"><span class="gk-avatar r-peach">O</span><span class="gk-status waiting"></span></span><div class="gk-li-main"><b>One that needs you</b><small>opencode · ~/notes</small></div><div class="side"><span class="gk-state warn">needs you</span><small>2 min ago</small></div></div>
+<script>document.addEventListener('DOMContentLoaded', function(){ document.getElementById('g-icons').innerHTML = gk.icons.map(function(n){ return '<span class="gk-chip dim" title="' + n + '">' + gk.icon(n) + ' ' + n + '</span>'; }).join(''); });</script></div>
+
+<h2>Token parity</h2>
+<div class="gk-card gk-stack"><p class="gk-caption">These widgets pick up the new ui.json tokens: radius, density, contrast, shadow tint, uppercase buttons, and row stripes.</p>
+<div class="gk-row"><button class="gk-btn primary">Uppercase follows btnUppercase</button><button class="gk-btn">Button radius</button></div>
+<div class="gk-meter" style="--v:.6"><i></i></div>
+<div class="gk-li tap"><div class="gk-li-main"><b>Row stripe</b><small>Every second row when rowStripe &gt; 0</small></div></div>
+<div class="gk-li tap"><div class="gk-li-main"><b>Row stripe</b><small>Alternating shade from the token</small></div></div></div>
+</div></body></html>
