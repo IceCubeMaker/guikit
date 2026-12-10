@@ -79,6 +79,7 @@ Read this instead of guikit.py. Rules and look: README.md. Copyable app shapes: 
 - `form_row(label, widget, hint='')` — A labelled form control stacked vertically: small bold label, the control, optional hint below.
 - `dropdown(options, active, cb)` — A styled combo.
 - `picker(items, active=None, cb=None, title='', placeholder='Search')` — A searchable choice for long lists (models, folders, agents): a combo-style button showing the choi…
+- `command_palette(commands, parent=None, placeholder='Type a command')` — A launcher: fuzzy-filter `commands` = [(label, cb)] or [(label, hint, cb)]; Enter runs the top matc…
 - `tabs(options, active, cb)` — Underline tabs for switching pages.
 - `toolbar(left=(), right=())` — A horizontal bar: `left` widgets packed from the start, `right` from the end.
 - `group(title='', rows=())` — A rounded settings group: small caps title above, rows (setting()/any widget) divided by hairlines.
@@ -106,6 +107,7 @@ Read this instead of guikit.py. Rules and look: README.md. Copyable app shapes: 
 - `toggle_chip(text, active=False, cb=None)` — A filter chip that toggles.
 - `tag_field(tags=(), cb=None, placeholder='Add tag')` — A box of removable chips plus an inline entry.
 - `color_swatch(hexstr, cb, big=False)` — A colour button: a swatch that opens a popover with hue / saturation / value sliders and a hex fiel…
+- `form(fields, on_submit=None, submit='Save')` — A form with inline validation: fields = [(label, widget, check=None, hint="")], where check(value)…
 - `accordion(title, child, open_=False)` — A collapsible section: click the title to fold.
 - `stepper(steps, current=0)` — A wizard progress line: numbered dots joined by lines.
 - `rating(value=0, cb=None, n=5)` — Star rating.
@@ -120,6 +122,7 @@ Read this instead of guikit.py. Rules and look: README.md. Copyable app shapes: 
 - `link(text, cb=None)` — An inline text link button.
 - `bubble(child=None, mine=False)` — A chat message: a soft rounded box (your own messages tinted with the accent, `.error` class for fa…
 - `code_block(text, lang=None)` — A monospace block.
+- `kanban(columns, on_move=None)` — A board of columns of cards: columns = [(title, [(key, card)])].
 - `terminal(argv, cwd=None, env=None, on_exit=None, on_enter=None, on_activity=None, scrollback=20000, restart=True)` — A real terminal (Vte) running argv in cwd, in the theme's ANSI colours and mono font.
 - `diff_view(diff_text='', on_hunk=None, files=True)` — A unified diff (git diff output) in the mono font: old / new line numbers in a dim gutter, added an…
 - `md_inline(text)` — Pango markup for one line of markdown: `code`, **bold**, *em* / _em_, [links](url); the rest escape…

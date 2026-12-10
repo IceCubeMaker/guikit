@@ -419,3 +419,50 @@ class _Content:
             esc_val = GLib.markup_escape_text(val)
             out.append(f'<span foreground="#{self.c[role]}">{esc_val}</span>' if role else esc_val)
         return "".join(out)
+
+    def kanban(self, columns, on_move=None):
+        """A board of columns of cards: columns = [(title, [(key, card)])]. Drag a card to another column
+        (or call .move(key, col)); on_move(key, from_col, to_col)."""
+        from ..base import Gdk
+        board = Gtk.Box(spacing=10, homogeneous=True)
+        board.get_style_context().add_class("gk-kanban")
+        bodies, where, cards = [], {}, {}
+
+        def move(key, to):
+            if key not in cards or to == where.get(key):
+                return
+            widget = cards[key]
+            src = where.get(key)
+            parent = widget.get_parent()
+            if parent is not None:
+                parent.remove(widget)
+            bodies[to].pack_start(widget, False, False, 0)
+            where[key] = to
+            if on_move:
+                on_move(key, src, to)
+
+        for ci, (title, items) in enumerate(columns):
+            col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            col.get_style_context().add_class("gk-kanban-col")
+            head = self.label(title.upper(), "gk-section")
+            body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            body.get_style_context().add_class("gk-kanban-body")
+            body.drag_dest_set(Gtk.DestDefaults.ALL, [Gtk.TargetEntry.new("text/plain", 0, 0)], Gdk.DragAction.MOVE)
+            body.connect("drag-data-received", lambda _w, _c, _x, _y, data, _i, _t, to=ci: move(data.get_text(), to))
+            for key, card in items:
+                eb = Gtk.EventBox()
+                eb.get_style_context().add_class("gk-kanban-card")
+                eb.add(card)
+                eb.drag_source_set(Gdk.ModifierType.BUTTON1_MASK, [Gtk.TargetEntry.new("text/plain", 0, 0)],
+                                   Gdk.DragAction.MOVE)
+                eb.connect("drag-data-get", lambda _w, _c, data, _i, _t, k=key: data.set_text(str(k)))
+                cards[key] = eb
+                where[key] = ci
+                body.pack_start(eb, False, False, 0)
+            col.pack_start(head, False, False, 0)
+            col.pack_start(body, True, True, 0)
+            bodies.append(body)
+            board.pack_start(col, True, True, 0)
+        board.move = move
+        board.card = lambda key: cards.get(key)
+        return board

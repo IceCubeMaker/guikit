@@ -295,3 +295,51 @@ class _Forms:
         btn.set = load
         btn.get_hex = lambda: st["hex"]
         return btn
+
+    def form(self, fields, on_submit=None, submit="Save"):
+        """A form with inline validation: fields = [(label, widget, check=None, hint="")], where
+        check(value) returns an error text or None. .values(), .validate() -> bool, .submit()."""
+        rows = []
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=self.t["gap"])
+
+        def value(w):
+            for getter in ("get_text", "get_value", "get_active"):
+                if hasattr(w, getter):
+                    try:
+                        return getattr(w, getter)()
+                    except Exception:                               # wrong kind of widget for that getter
+                        pass
+            return None
+        for spec in fields:
+            label, widget = spec[0], spec[1]
+            check = spec[2] if len(spec) > 2 else None
+            hint = spec[3] if len(spec) > 3 else ""
+            row = self.form_row(label, widget, hint)
+            err = self.label("", "gk-hint bad")
+            err.set_no_show_all(True)
+            box.pack_start(row, False, False, 0)
+            box.pack_start(err, False, False, 0)
+            rows.append((label, widget, row, err, check))
+
+        def validate():
+            ok = True
+            for label, widget, row, err, check in rows:
+                msg = check(value(widget)) if check else None
+                ctx = row.get_style_context()
+                if msg:
+                    ctx.add_class("bad")
+                    err.set_text(msg)
+                    err.show()
+                    ok = False
+                else:
+                    ctx.remove_class("bad")
+                    err.hide()
+            return ok
+
+        def submit_form():
+            if validate() and on_submit:
+                on_submit(box.values())
+        box.values = lambda: {l: value(w) for l, w, _r, _e, _c in rows}
+        box.validate, box.submit = validate, submit_form
+        box.pack_start(self.button(submit, lambda _b: submit_form(), "primary"), False, False, 0)
+        return box

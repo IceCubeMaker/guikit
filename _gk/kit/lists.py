@@ -457,3 +457,39 @@ class _Lists:
         btn.popover, btn.search = pop, srch
         pick(active, emit=False)
         return btn
+
+    def command_palette(self, commands, parent=None, placeholder="Type a command"):
+        """A launcher: fuzzy-filter `commands` = [(label, cb)] or [(label, hint, cb)]; Enter runs the top
+        match. Returns the popover; .open_() shows it and focuses the field."""
+        from ..util import fuzzy
+        pop = Gtk.Popover.new(parent) if parent is not None else Gtk.Popover()
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        entry = Gtk.Entry()
+        entry.set_placeholder_text(placeholder)
+        lst = Gtk.ListBox()
+        lst.get_style_context().add_class("gk-palette")
+        st = {"m": []}
+
+        def refill(text):
+            for r in lst.get_children():
+                lst.remove(r)
+            st["m"] = sorted(((fuzzy(text, c[0]), i) for i, c in enumerate(commands) if fuzzy(text, c[0])),
+                             key=lambda x: -x[0][0]) if text else [(None, i) for i in range(len(commands))]
+            for _sc, i in st["m"][:8]:
+                c = commands[i]
+                lst.add(self.list_row(None, c[0], c[1] if len(c) == 3 else ""))
+            lst.show_all()
+
+        def run():
+            if st["m"]:
+                c = commands[st["m"][0][1]]
+                pop.popdown()
+                (c[2] if len(c) == 3 else c[1])()
+        entry.connect("changed", lambda w: refill(w.get_text()))
+        entry.connect("activate", lambda _w: run())
+        box.pack_start(entry, False, False, 0)
+        box.pack_start(lst, False, False, 0)
+        pop.add(box)
+        refill("")
+        pop.open_ = lambda: (pop.popup(), entry.grab_focus())
+        return pop

@@ -240,3 +240,31 @@ class _Monitor:
         scroll.lines = lambda: list(buf["all"])
         scroll.follow = lambda on: buf.update(follow=bool(on))
         return scroll
+
+    def tree_table(self, columns, rows=(), on_activate=None, height=360):
+        """A virtualised table on Gtk.TreeView -- 100k rows stay smooth, unlike built widgets.
+        columns = [title | (title, right_align)]; rows = [[cell, ...]] (strings). .set_rows(rows),
+        .selected() -> row index or None."""
+        titles = [c[0] if isinstance(c, tuple) else c for c in columns]
+        right = [bool(c[1]) if isinstance(c, tuple) and len(c) > 1 else False for c in columns]
+        store = Gtk.ListStore(*([str] * len(titles)))
+        for r in rows:
+            store.append([str(x) for x in r])
+        view = Gtk.TreeView(model=store)
+        view.get_style_context().add_class("gk-tree-table")
+        for i, title in enumerate(titles):
+            cell = Gtk.CellRendererText()
+            cell.set_property("xalign", 1.0 if right[i] else 0.0)
+            view.append_column(Gtk.TreeViewColumn(title, cell, text=i))
+        if on_activate:
+            view.connect("row-activated", lambda _v, path, _c: on_activate(int(path.to_string())))
+        scroll = self.scrolled(view, 120, height)
+
+        def set_rows(rs):
+            store.clear()
+            for r in rs:
+                store.append([str(x) for x in r])
+        scroll.set_rows = set_rows
+        scroll.selected = lambda: (lambda m, p: int(p.to_string()) if p else None)(*view.get_selection().get_selected())
+        scroll.view = view
+        return scroll
