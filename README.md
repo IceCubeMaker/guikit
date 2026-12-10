@@ -7,9 +7,19 @@ is missing, **add it to guikit** (and to `gallery.py`) and then use it; the next
 ## Layout & checks
 
 ```
-guikit.py      the library (one module; stdlib + PyGObject + cairo)
+guikit.py      the public entry point: docstring, `import _gk`, one flat namespace (and the theme/mango CLI)
+_gk/           the library proper (stdlib + PyGObject + cairo), one module per concern:
+  base.py        the GTK/cairo imports, install paths, layer-shell preload
+  util.py        pure helpers: colours, fuzzy search, sizes, dates, easings
+  tokens.py      the design tokens and palette (mostly data), theme files
+  proc.py        threads / subprocesses / file watches / sockets, main-loop safe
+  css/           tokens -> stylesheet: base.py (the big one), extras, juice, element, scope, build
+  kit/           Kit, one mixin per widget family: core, motion, window, controls, lists, nav,
+                 stat, forms, content, agent, charts, graph, flow, tiles, layers, canvas
+                 (canvas.py is the shared pan/zoom/drag/selection layer under graph and flow)
+  app.py         run_app, popup argv, named themes, the window-manager config
 gallery.py     guikit-gallery: every widget in the live theme
-gen-api.py     generates API.md from guikit.py; `--check` fails when stale
+gen-api.py     generates API.md from the package; `--check` fails when stale
 template.py    what `guikit-new NAME` writes for a new GUI
 web/           the gk-* web layer (guikit-web.css/js, guikit_web.py)
 themes/        named palettes
@@ -23,8 +33,9 @@ nix develop                                   # real GTK3 stack, for running the
 ```
 
 The NixOS config consumes this repo as a flake input: `modules/desktop/gui-apps.nix`
-copies `guikit.py`, `gallery.py` and `template.py` into one store directory beside the
-apps that `import guikit`, and several modules take `web/` from the same input.
+copies `guikit.py` and the `_gk/` package next to `gallery.py` and `template.py` in one
+store directory beside the apps that `import guikit`, and several modules take `web/`
+from the same input.
 
 ## Start a new GUI
 ```

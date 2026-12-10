@@ -165,23 +165,23 @@ Read this instead of guikit.py. Rules and look: README.md. Copyable app shapes: 
 - `watch(path, cb, debounce_ms=300, recursive=False, skip=WATCH_SKIP)` — Call cb(paths) on the UI thread when the file or directory `path` changes: changes are collected fo…
 - `stream(argv, on_line, on_exit=None, cwd=None, env=None, stdin=False)` — Run argv without blocking: on_line(text) for every line of output (stdout and stderr together, newl…
 - `jsonl_socket(path, on_msg, on_open=None, on_close=None, reconnect_ms=2000)` — A client for a Unix socket speaking one JSON object per line: on_msg(obj) for each line that arrive…
-- `rgb(hexstr)`
+- `rgb(hexstr)` — 'cba6f7' (or '#cba6f7') -> (r, g, b) floats in 0..1.
 - `luminance(c)` — WCAG relative luminance of an (r, g, b) tuple in 0..1 (or a hex string).
 - `contrast(a, b)` — WCAG contrast ratio of two relative luminances (1..21).
-- `esc(s)`
+- `esc(s)` — Escape text for Pango markup.
 - `fuzzy(query, text)` — Subsequence match -> (score, [positions]) or None.
 - `highlight(text, pos, color)` — Pango markup for text with the matched character positions emphasised.
-- `human_size(n)`
+- `human_size(n)` — 1000 -> '1.0 KB' (decimal units, as file managers show them).
 - `ago(ts, now=None)` — '3 min ago', 'yesterday', '12 Mar' ...
 - `accel(spec)` — 'ctrl+shift+n' -> (keyval, modifier mask).
 - `grade(c, t)` — Colour grade of the whole palette: saturation / brightness / hue shift tokens (no-op at 100/100/0).
 - `scope_css(css, prefix)` — Restrict a flat stylesheet to descendants of `prefix` (a selector), so one window can carry its own…
 - `load_element_colors()` — {element: {role: rrggbb}} from the installed theme (ui-colors.json) with ui.local.json's live edits…
 - `element_css(c, t, font, ec)` — Extra rules that give each element in `ec` its own palette (appended after the normal stylesheet).
-- `full_css(c, t, font, ec=None)`
+- `full_css(c, t, font, ec=None)` — css_for() plus the per-element overrides in `ec` (load_element_colors()).
 - `extras_css(c, t)` — Rules for the EXTRA_TOKENS, emitted only where a token differs from its default.
 - `juice_css(c, t)` — CSS-only motion (v5 juice tokens): slot pictures grow on hover, the selected one hops, the selectio…
-- `css_for(c, t, font)`
+- `css_for(c, t, font)` — The complete stylesheet for palette `c` and tokens `t` (density folded in).
 - `popup_args(argv)` — Pop launcher-style args: `--title NAME` (the pill looks windows up by title), ignoring --class=...
 - `run_app(app_id, build, argv=None)` — Boilerplate: a Gtk.Application whose activate() calls build(app) and presents the window it returns.
 - `list_themes()`
@@ -189,7 +189,7 @@ Read this instead of guikit.py. Rules and look: README.md. Copyable app shapes: 
 - `mango_conf(t=None, c=None)` — The window manager's look from the Desktop tokens + palette, as a mango config (sourced last by con…
 - `sync_mango(reload=True)` — Write MANGO_FILE when the look changed and tell mango to re-read its config.
 - `set_local(**tokens)` — Write tokens into ui.local.json (the live look every guikit program follows).
-- easings: ease_out, ease_in_out, ease_back, ease_elastic, ease_bounce, ease_spring, ease_sine, ease_expo, ease_back_inout, ease_anticipate, ease_out_q, ease_for
+- easings: ease_out, ease_out_q, ease_in_out, ease_back, ease_elastic, ease_bounce, ease_spring, ease_sine, ease_expo, ease_back_inout, ease_anticipate, ease_for
 
 ## web: guikit_web.py (serve the stylesheet / script)
 

@@ -24,7 +24,7 @@
         pkgs.runCommand "guikit-0.1.0"
           {
             meta = {
-              description = "GTK3 widget/style library (single module + web layer + themes)";
+              description = "GTK3 widget/style library (guikit.py + _gk package, web layer + themes)";
               license = lib.licenses.mit;
               platforms = lib.platforms.linux;
             };
@@ -34,7 +34,7 @@
             install -m644 ${self}/guikit.py ${self}/API.md ${self}/PATTERNS.md \
               ${self}/README.md ${self}/gallery.py ${self}/gen-api.py ${self}/template.py \
               $out/share/guikit/
-            cp -r ${self}/web ${self}/themes $out/share/guikit/
+            cp -r ${self}/_gk ${self}/web ${self}/themes $out/share/guikit/
           '';
     in
     {
