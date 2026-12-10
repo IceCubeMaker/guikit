@@ -498,3 +498,114 @@ class _Mobile:
         box.rows, box.info = rows, info
         show(0, notify=False)
         return box
+
+    # ── grouped lists ───────────────────────────────────────────────────
+    def section_list(self, sections):
+        """A grouped list with headers, the mobile settings idiom: sections = [(title, [row, ...])]."""
+        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        col.get_style_context().add_class("gk-section-list")
+        for title, rows in sections:
+            if title:
+                head = self.section(title)
+                head.set_margin_top(10)
+                col.pack_start(head, False, False, 0)
+            group = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            group.get_style_context().add_class("gk-section-group")
+            for r in rows:
+                group.pack_start(r, False, False, 0)
+            col.pack_start(group, False, False, 0)
+        return col
+
+    # ── images ──────────────────────────────────────────────────────────
+    def image_viewer(self, path=None, size=360):
+        """A photo you can scroll/pinch to zoom and drag to pan; double-click resets. .set(path)."""
+        from ..base import GdkPixbuf
+        area = Gtk.DrawingArea()
+        area.set_size_request(size, size)
+        area.get_style_context().add_class("gk-imageview")
+        area.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.POINTER_MOTION_MASK
+                        | Gdk.EventMask.SCROLL_MASK | Gdk.EventMask.SMOOTH_SCROLL_MASK
+                        | Gdk.EventMask.BUTTON_RELEASE_MASK)
+        st = {"pb": None, "z": 1.0, "ox": 0.0, "oy": 0.0, "drag": None, "fit": 1.0}
+
+        def load(p):
+            st["pb"] = None
+            if p:
+                try:
+                    st["pb"] = GdkPixbuf.Pixbuf.new_from_file(p)
+                except Exception:
+                    st["pb"] = None
+            st.update(z=1.0, ox=0.0, oy=0.0)
+            area.queue_draw()
+
+        def draw(w, cr):
+            a = w.get_allocation()
+            cr.set_source_rgba(*self.rgb("fg"), 0.05)
+            cr.rectangle(0, 0, a.width, a.height)
+            cr.fill()
+            pb = st["pb"]
+            if pb is None:
+                return False
+            fit = min(a.width / pb.get_width(), a.height / pb.get_height())
+            st["fit"] = fit
+            s = fit * st["z"]
+            w_ = pb.get_width() * s
+            h_ = pb.get_height() * s
+            cr.save()
+            cr.translate((a.width - w_) / 2 + st["ox"], (a.height - h_) / 2 + st["oy"])
+            cr.scale(s, s)
+            Gdk.cairo_set_source_pixbuf(cr, pb, 0, 0)
+            cr.get_source().set_filter(1)          # bilinear: smooth when zoomed in
+            cr.paint()
+            cr.restore()
+            return False
+
+        def press(_w, ev):
+            if ev.type == Gdk.EventType._2BUTTON_PRESS:
+                st.update(z=1.0, ox=0.0, oy=0.0)
+                area.queue_draw()
+                return True
+            st["drag"] = (ev.x, ev.y, st["ox"], st["oy"])
+            return True
+
+        def motion(_w, ev):
+            d = st["drag"]
+            if d:
+                st["ox"], st["oy"] = d[2] + ev.x - d[0], d[3] + ev.y - d[1]
+                area.queue_draw()
+            return bool(d)
+
+        def release(*_a):
+            st["drag"] = None
+            return True
+
+        def scroll(_w, ev):
+            ok, _dx, dy = ev.get_scroll_deltas()
+            if not ok:
+                dy = 1 if ev.direction == Gdk.ScrollDirection.DOWN else -1
+            st["z"] = max(1.0, min(8.0, st["z"] * (0.9 if dy > 0 else 1.1)))
+            area.queue_draw()
+            return True
+        area.connect("draw", draw)
+        area.connect("button-press-event", press)
+        area.connect("motion-notify-event", motion)
+        area.connect("button-release-event", release)
+        area.connect("scroll-event", scroll)
+        area.set = load
+        load(path)
+        return area
+
+    # ── keyboard ────────────────────────────────────────────────────────
+    def shortcuts(self, parent, groups, title="Shortcuts"):
+        """A Gtk.ShortcutsWindow listing the app's keys: groups = [(group, [(accel, what)])]."""
+        win = Gtk.ShortcutsWindow(transient_for=parent, modal=True)
+        win.set_title(title)
+        section = Gtk.ShortcutsSection()
+        for group, items in groups:
+            g = Gtk.ShortcutsGroup(title=group)
+            for accel, what in items:
+                g.add(Gtk.ShortcutsShortcut(accelerator=accel, title=what))
+            section.add(g)
+        win.add(section)                                  # ShortcutsWindow is a container of sections
+        win.show_all()
+        return win

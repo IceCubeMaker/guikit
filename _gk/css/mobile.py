@@ -31,4 +31,7 @@ def mobile_css(c, t):
 .gk-time {{ font-size: {11 * t['fontScale'] / 100 * 1.3:.1f}pt; }}
 .gk-time entry {{ background: alpha({fg}, 0.07); color: {fg}; border-radius: {r}px; padding: 6px; }}
 .gk-time button {{ background: transparent; color: {fg}; }}
+.gk-section-group {{ background: alpha({fg}, 0.05); border-radius: {r}px; padding: 2px; }}
+.gk-section-list {{ margin: 0 2px; }}
+.gk-imageview {{ border-radius: {r}px; }}
 """
