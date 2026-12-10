@@ -451,3 +451,50 @@ class _Mobile:
         box.push, box.backspace, box.clear = push, backspace, clear
         box.value = lambda: st["v"]
         return box
+
+    # ── long lists ──────────────────────────────────────────────────────
+    def paged_list(self, count, factory, page_size=50, height=320, on_page=None):
+        """A long list shown one page at a time: factory(i) builds row i, so 100k rows cost one page.
+        Prev/Next plus a "1-50 of 10,000" range. .set_count(n), .show_page(i), .page()."""
+        import math
+        st = {"page": 0, "count": int(count)}
+        rows = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        scroll = self.scrolled(rows, 80, height)
+        info = self.label("", "gk-caption")
+        prev = self.button("‹", None, "ghost sm")
+        nxt = self.button("›", None, "ghost sm")
+        bar = Gtk.Box(spacing=8)
+        bar.set_valign(Gtk.Align.CENTER)
+        bar.pack_start(prev, False, False, 0)
+        bar.pack_start(info, True, True, 0)
+        bar.pack_end(nxt, False, False, 0)
+
+        def pages():
+            return max(1, math.ceil(st["count"] / page_size))
+
+        def show(page, notify=True):
+            st["page"] = max(0, min(pages() - 1, int(page)))
+            for w in rows.get_children():
+                rows.remove(w)
+            first = st["page"] * page_size
+            last = min(st["count"], first + page_size)
+            for i in range(first, last):
+                rows.pack_start(factory(i), False, False, 0)
+            rows.show_all()
+            info.set_text(f"{first + 1:,}–{last:,} of {st['count']:,}")
+            prev.set_sensitive(st["page"] > 0)
+            nxt.set_sensitive(st["page"] < pages() - 1)
+            if notify and on_page:
+                on_page(st["page"])
+
+        prev.connect("clicked", lambda _b: show(st["page"] - 1))
+        nxt.connect("clicked", lambda _b: show(st["page"] + 1))
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        box.pack_start(scroll, True, True, 0)
+        box.pack_start(bar, False, False, 0)
+        box.set_count = lambda n: (st.update(count=int(n)), show(0))
+        box.show_page = show
+        box.page = lambda: st["page"]
+        box.rows, box.info = rows, info
+        show(0, notify=False)
+        return box
