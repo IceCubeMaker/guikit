@@ -1,0 +1,216 @@
+"""Mobile / touch widgets: breakpoints, a bottom tab bar, bottom sheets, swipe actions and swipe
+back, pull-to-refresh, a pager with dots, snackbars, long press and larger hit targets.
+
+Everything is built on Gtk gestures (GestureDrag / GestureSwipe / GestureLongPress) and Revealers,
+so there is no dependency beyond GTK itself.  Sizes come from the touchSize / pullThreshold tokens.
+"""
+from ..base import GLib, Gtk
+
+
+class _Mobile:
+    # ── layout ──────────────────────────────────────────────────────────
+    def responsive(self, wide, narrow, at=720):
+        """Two layouts in a Gtk.Stack: `narrow` below `at` px of width, `wide` above it."""
+        stack = Gtk.Stack()
+        stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
+        stack.add_named(wide, "wide")
+        stack.add_named(narrow, "narrow")
+
+        def resized(_w, alloc):
+            stack.set_visible_child_name("wide" if alloc.width >= at else "narrow")
+        stack.connect("size-allocate", resized)
+        stack.narrow = lambda: stack.set_visible_child_name("narrow")
+        return stack
+
+    def bottom_nav(self, items, active=0, cb=None):
+        """A touch tab bar: items = [(icon, label)]. Returns the bar; .select(i) updates it silently."""
+        bar = Gtk.Box(homogeneous=True)
+        bar.get_style_context().add_class("gk-bottomnav")
+        btns = {}
+
+        def select(i):
+            for k, b in btns.items():
+                b.get_style_context().add_class("active") if k == i else b.get_style_context().remove_class("active")
+        for i, (icon, label) in enumerate(items):
+            b = Gtk.Button()
+            b.set_can_focus(False)
+            b.get_style_context().add_class("gk-bottomnav-item")
+            col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            col.set_valign(Gtk.Align.CENTER)
+            img = Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.BUTTON)
+            img.set_pixel_size(22)
+            col.pack_start(img, False, False, 0)
+            col.pack_start(self.label(label, "gk-caption", 0.5), False, False, 0)
+            b.add(col)
+            b.connect("clicked", lambda _b, k=i: (select(k), cb and cb(k)))
+            btns[i] = b
+            bar.pack_start(b, True, True, 0)
+        bar.select = select
+        select(active)
+        return bar
+
+    # ── overlays ────────────────────────────────────────────────────────
+    def sheet(self, parent, content, on_close=None):
+        """A bottom sheet inside a Gtk.Overlay (`parent`): .open(), .close(); drag the handle down to close."""
+        sheet = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        sheet.get_style_context().add_class("gk-sheet")
+        handle = Gtk.Box()
+        handle.set_valign(Gtk.Align.CENTER)
+        handle.get_style_context().add_class("gk-sheet-handle")
+        head = Gtk.Box()
+        head.set_size_request(-1, self.t["touchSize"] // 2)
+        head.pack_start(handle, False, False, 0)
+        head.set_halign(Gtk.Align.CENTER)
+        sheet.pack_start(head, False, False, 0)
+        sheet.pack_start(content, True, True, 0)
+        rev = Gtk.Revealer()
+        rev.set_transition_type(Gtk.RevealerTransitionType.SLIDE_UP)
+        rev.set_valign(Gtk.Align.END)
+        rev.add(sheet)
+
+        def close(*_a):
+            rev.set_reveal_child(False)
+            if on_close:
+                on_close()
+        drag = Gtk.GestureDrag.new(rev)
+        drag.connect("drag-end", lambda _g, _x, dy: dy > 40 and close())
+        rev.open = lambda: rev.set_reveal_child(True)
+        rev.close = close
+        parent.add_overlay(rev)
+        rev.show_all()
+        return rev
+
+    def snackbar(self, text="", action=None, seconds=None):
+        """A floating bar at the bottom: .show(text, action=None) -- action = (label, cb).
+        Hides itself after `seconds` (default: the snackbarMs token)."""
+        rev = Gtk.Revealer()
+        rev.set_transition_type(Gtk.RevealerTransitionType.SLIDE_UP)
+        rev.set_valign(Gtk.Align.END)
+        rev.set_halign(Gtk.Align.CENTER)
+        bar = Gtk.Box(spacing=12)
+        bar.get_style_context().add_class("gk-snackbar")
+        lb = self.label(text, "gk-body")
+        bar.pack_start(lb, True, True, 0)
+        btn = self.button("", None, "ghost sm")
+        bar.pack_end(btn, False, False, 0)
+        rev.add(bar)
+        st = {"tid": 0, "cb": None}
+
+        def hide():
+            st["tid"] = 0
+            rev.set_reveal_child(False)
+            return False
+
+        def show(t, act=None):
+            lb.set_text(t)
+            st["cb"] = act[1] if act else None
+            btn.set_visible(bool(act))
+            if act:
+                btn.set_label(act[0])
+            rev.set_reveal_child(True)
+            if st["tid"]:
+                GLib.source_remove(st["tid"])
+            st["tid"] = GLib.timeout_add(seconds or self.t["snackbarMs"], hide)
+        btn.connect("clicked", lambda _b: (st["cb"] and st["cb"](), hide()))
+        rev.show_text = show
+        rev.hide_now = hide
+        return rev
+
+    # ── paging ──────────────────────────────────────────────────────────
+    def pager(self, pages, active=0, cb=None):
+        """Swipeable pages with dots: .go(i) (cb(i) on change), swipe or click a dot."""
+        stack = Gtk.Stack()
+        stack.set_transition_type(Gtk.StackTransitionType.SLIDE_LEFT_RIGHT)
+        for i, page in enumerate(pages):
+            stack.add_named(page, str(i))
+        dots = Gtk.Box(spacing=6)
+        dots.set_halign(Gtk.Align.CENTER)
+        dots.get_style_context().add_class("gk-pager")
+        st = {"i": active}
+
+        def go(i, notify=True):
+            i = max(0, min(len(pages) - 1, i))
+            st["i"] = i
+            stack.set_visible_child_name(str(i))
+            for k, d in enumerate(dot_list):
+                d.get_style_context().add_class("on") if k == i else d.get_style_context().remove_class("on")
+            if notify and cb:
+                cb(i)
+
+        dot_list = []
+        for i in range(len(pages)):
+            d = Gtk.EventBox()
+            d.set_size_request(8, 8)                        # an empty event box allocates nothing
+            d.get_style_context().add_class("gk-pager-dot")
+            d.connect("button-press-event", lambda _w, _e, k=i: (go(k), True)[1])
+            dot_list.append(d)
+            dots.pack_start(d, False, False, 0)
+        swipe = Gtk.GestureDrag.new(stack)
+        swipe.connect("drag-end", lambda _g, dx, _dy: go(st["i"] + (-1 if dx > 40 else 1 if dx < -40 else 0)))
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        box.pack_start(stack, True, True, 0)
+        box.pack_start(dots, False, False, 0)
+        box.go = go
+        go(active, notify=False)
+        return box
+
+    # ── gestures ────────────────────────────────────────────────────────
+    def swipe_row(self, row, label, cb, kind="danger"):
+        """A list row with a swipe action: swipe left (or right for touch) to reveal `label`; cb() runs it."""
+        box = Gtk.Box()
+        box.get_style_context().add_class("gk-swipe-row")
+        rev = Gtk.Revealer()
+        rev.set_transition_type(Gtk.RevealerTransitionType.SLIDE_LEFT)
+        act = self.button(label, lambda _b: (rev.set_reveal_child(False), cb()), kind)
+        act.get_style_context().add_class("gk-swipe-action")
+        rev.add(act)
+        box.pack_start(row, True, True, 0)
+        box.pack_start(rev, False, False, 0)
+        drag = Gtk.GestureDrag.new(row)
+        drag.connect("drag-end", lambda _g, dx, _dy: rev.set_reveal_child(dx < -30))
+        row.add_events(0)
+        return box
+
+    def swipe_back(self, win, cb):
+        """Edge swipe from the left closes a view: cb() when the swipe starts in the first 30 px."""
+        st = {"x0": None}
+
+        def begin(g, x, y):
+            st["x0"] = x
+        swipe = Gtk.GestureSwipe.new(win)
+        swipe.connect("drag-begin", lambda g, x, y: begin(g, x, y))
+        swipe.connect("swipe", lambda _g, dx, dy: (dx > 80 and st["x0"] is not None and st["x0"] < 30) and cb())
+        return swipe
+
+    def pull_refresh(self, scrolled, cb, label="Refresh"):
+        """Call cb() when the list is pulled down past the pullThreshold token while at the top."""
+        adj = scrolled.get_vadjustment()
+        st = {"y0": None}
+
+        def begin(_g, _x, y):
+            st["y0"] = y if adj is not None and adj.get_value() <= adj.get_lower() + 1 else None
+
+        def end(_g, _dx, dy):
+            if st["y0"] is not None and dy > self.t["pullThreshold"]:
+                cb()
+            st["y0"] = None
+        drag = Gtk.GestureDrag.new(scrolled)
+        drag.connect("drag-begin", begin)
+        drag.connect("drag-end", end)
+        return drag
+
+    def long_press(self, w, cb, ms=500):
+        """Call cb(x, y) when `w` is pressed and held."""
+        lp = Gtk.GestureLongPress.new(w)
+        lp.set_delay(ms)
+        lp.connect("pressed", lambda _g, x, y: cb(x, y))
+        return lp
+
+    def hit_slop(self, w, px=None):
+        """Give a small control a bigger touch target without changing its look (padding around it)."""
+        eb = Gtk.EventBox()
+        eb.set_visible_window(False)
+        eb.set_border_width(int(px if px is not None else max(0, (self.t["touchSize"] - 24) // 2)))
+        eb.add(w)
+        eb.connect("button-press-event", lambda _e, ev: (w.emit("button-press-event", ev), True)[1])
+        return eb

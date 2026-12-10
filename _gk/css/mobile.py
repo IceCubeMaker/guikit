@@ -1,0 +1,20 @@
+"""Rules for the mobile widgets: bottom nav, sheet, snackbar, pager dots, swipe actions."""
+
+
+def mobile_css(c, t):
+    fg, ac, panel = "#" + c["fg"], "#" + c["accent"], "#" + c["panel"]
+    r, cr, rr = t["rowRadius"], t["cardRadius"], t["radius"]
+    return f"""
+.gk-bottomnav {{ background: alpha({fg}, 0.05); border-top: 1px solid alpha({fg}, 0.08);
+                 padding: {max(2, t['touchSize'] // 12)}px; }}
+.gk-bottomnav button {{ background: transparent; border: none; border-radius: {r}px; padding: 6px 0; }}
+.gk-bottomnav button.active {{ color: {ac}; background: alpha({ac}, 0.12); }}
+.gk-sheet {{ background: alpha({panel}, 0.98); border-radius: {cr}px {cr}px 0 0; padding: 4px 16px 18px; }}
+.gk-sheet-handle {{ min-width: 36px; min-height: 4px; margin: 6px; border-radius: 99px; background: alpha({fg}, 0.28); }}
+.gk-snackbar {{ background: alpha({panel}, 0.98); color: {fg}; border-radius: {r}px; padding: 10px 14px;
+                margin: 10px; box-shadow: 0 4px 18px alpha(black, 0.35); }}
+.gk-pager-dot {{ min-width: 8px; min-height: 8px; border-radius: 99px; background: alpha({fg}, 0.25); margin: 3px; }}
+.gk-pager-dot.on {{ background: {ac}; }}
+.gk-swipe-action {{ margin: 2px 0 2px 6px; }}
+.gk-swipe-row {{ border-radius: {r}px; }}
+"""

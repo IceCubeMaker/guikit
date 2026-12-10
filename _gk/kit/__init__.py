@@ -18,7 +18,8 @@ from .flow import _Flow
 from .tiles import _Tiles
 from .layers import _Layers
 from .monitor import _Monitor
+from .mobile import _Mobile
 
 
-class Kit(_Core, _Motion, _Window, _Controls, _Lists, _Nav, _Stat, _Forms, _Content, _Agent, _Charts, _Graph, _Flow, _Tiles, _Layers, _Monitor):
+class Kit(_Core, _Motion, _Window, _Controls, _Lists, _Nav, _Stat, _Forms, _Content, _Agent, _Charts, _Graph, _Flow, _Tiles, _Layers, _Monitor, _Mobile):
     """Per-program handle on the shared style: tokens, palette, live reload and animation helpers."""
