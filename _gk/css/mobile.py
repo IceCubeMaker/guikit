@@ -23,4 +23,12 @@ def mobile_css(c, t):
 .gk-action-sheet {{ padding: 8px; }}
 .gk-action-row {{ padding: 10px 12px; border-radius: {rr}px; background: transparent; border: none; }}
 .gk-action-row:hover {{ background: alpha({fg}, 0.07); }}
+.gk-numpad button {{ min-height: {t['touchSize'] + 8}px; font-size: {11 * t['fontScale'] / 100 * 1.5:.1f}pt;
+                     border-radius: {r}px; background: alpha({fg}, 0.06); }}
+.gk-numpad button:hover {{ background: alpha({fg}, 0.11); }}
+.gk-pin-dot {{ min-width: 14px; min-height: 14px; border-radius: 99px; background: alpha({fg}, 0.22); }}
+.gk-pin-dot.on {{ background: {ac}; }}
+.gk-time {{ font-size: {11 * t['fontScale'] / 100 * 1.3:.1f}pt; }}
+.gk-time entry {{ background: alpha({fg}, 0.07); color: {fg}; border-radius: {r}px; padding: 6px; }}
+.gk-time button {{ background: transparent; color: {fg}; }}
 """

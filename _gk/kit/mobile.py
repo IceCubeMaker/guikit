@@ -353,3 +353,101 @@ class _Mobile:
         pop = self.action_sheet(w, items, on_pick)
         self.long_press(w, lambda _x, _y: pop.popup())
         return w
+
+    # ── touch input ─────────────────────────────────────────────────────
+    def time_picker(self, hour=None, minute=None, cb=None, step=5):
+        """An hour:minute picker (24 h) with touch-sized steppers. .get_time() -> (h, m), .set_time(h, m);
+        cb(h, m) on every change."""
+        import datetime
+        now = datetime.datetime.now()
+        hs = Gtk.SpinButton.new_with_range(0, 23, 1)
+        ms = Gtk.SpinButton.new_with_range(0, 59, step)
+        for sp in (hs, ms):
+            sp.set_size_request(96, self.t["touchSize"] + 8)
+            sp.get_style_context().add_class("gk-time")
+        hs.set_value(now.hour if hour is None else hour)
+        ms.set_value(now.minute if minute is None else minute)
+        box = Gtk.Box(spacing=6)
+        box.set_halign(Gtk.Align.CENTER)
+        box.get_style_context().add_class("gk-timepicker")
+        for w in (hs, self.label(":", "gk-h2"), ms):
+            box.pack_start(w, False, False, 0)
+
+        def fire(*_a):
+            if cb:
+                cb(int(hs.get_value()), int(ms.get_value()))
+        hs.connect("value-changed", fire)
+        ms.connect("value-changed", fire)
+        box.get_time = lambda: (int(hs.get_value()), int(ms.get_value()))
+        box.set_time = lambda h, m: (hs.set_value(h), ms.set_value(m))
+        return box
+
+    def number_pad(self, on_digit, on_back=None, on_clear=None):
+        """A touch number pad: 1-9, C, 0 and backspace. on_digit('7'), on_back(), on_clear()."""
+        grid = Gtk.Grid(row_spacing=6, column_spacing=6, column_homogeneous=True, row_homogeneous=True)
+        grid.get_style_context().add_class("gk-numpad")
+
+        def key(label, fn, kind=""):
+            b = self.button(label, lambda _b: fn(), "gk-numpad-key " + kind)
+            b.set_size_request(-1, self.t["touchSize"] + 8)
+            return b
+        cells = [(d, lambda d=d: on_digit(d)) for d in "123456789"]
+        cells += [("C", lambda: (on_clear and on_clear())), ("0", lambda: on_digit("0")),
+                  ("←", lambda: (on_back and on_back()))]
+        for i, (label, fn) in enumerate(cells):
+            grid.attach(key(label, fn, "ghost" if label in "C⌫" else ""), i % 3, i // 3, 1, 1)
+        return grid
+
+    def pin_field(self, length=4, on_done=None, on_change=None):
+        """A PIN display: `length` dots that fill as digits arrive -- feed it from number_pad() or the
+        keyboard. .push(d), .backspace(), .clear(), .value(); on_done(pin) when it is full."""
+        box = Gtk.Box(spacing=10)
+        box.set_halign(Gtk.Align.CENTER)
+        box.get_style_context().add_class("gk-pin")
+        box.set_can_focus(True)
+        dots = []
+        for _ in range(length):
+            d = Gtk.EventBox()
+            d.set_size_request(14, 14)
+            d.get_style_context().add_class("gk-pin-dot")
+            dots.append(d)
+            box.pack_start(d, False, False, 0)
+        st = {"v": ""}
+
+        def paint():
+            for i, d in enumerate(dots):
+                d.get_style_context().add_class("on") if i < len(st["v"]) else d.get_style_context().remove_class("on")
+
+        def push(ch):
+            if ch and ch.isdigit() and len(st["v"]) < length:
+                st["v"] += ch
+                paint()
+                if on_change:
+                    on_change(st["v"])
+                if len(st["v"]) == length and on_done:
+                    on_done(st["v"])
+
+        def backspace():
+            st["v"] = st["v"][:-1]
+            paint()
+
+        def clear():
+            st["v"] = ""
+            paint()
+
+        def keys(_w, ev):
+            name = Gdk.keyval_name(ev.keyval) or ""
+            if name in tuple("0123456789"):
+                push(name)
+            elif name == "BackSpace":
+                backspace()
+            elif name in ("Return", "KP_Enter") and len(st["v"]) == length and on_done:
+                on_done(st["v"])
+            else:
+                return False
+            return True
+        box.connect("button-press-event", lambda *_: (box.grab_focus(), False)[1])
+        box.connect("key-press-event", keys)
+        box.push, box.backspace, box.clear = push, backspace, clear
+        box.value = lambda: st["v"]
+        return box
