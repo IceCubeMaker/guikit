@@ -1,8 +1,30 @@
 # guikit: the one UI library for this PC
 
-**Every GUI on this machine is built on `tools/guikit/guikit.py`.** No exceptions for "a quick little window":
+**Every GUI on this machine is built on `guikit.py`.** No exceptions for "a quick little window":
 no hand-written GTK CSS, no hex colours, no `Gtk.Button` styled by hand, no Tk/Qt. If the widget you need
 is missing, **add it to guikit** (and to `gallery.py`) and then use it; the next app gets it for free.
+
+## Layout & checks
+
+```
+guikit.py      the library (one module; stdlib + PyGObject + cairo)
+gallery.py     guikit-gallery: every widget in the live theme
+gen-api.py     generates API.md from guikit.py; `--check` fails when stale
+template.py    what `guikit-new NAME` writes for a new GUI
+web/           the gk-* web layer (guikit-web.css/js, guikit_web.py)
+themes/        named palettes
+tests/         headless suite: pure helpers + API.md drift (stubs gi/cairo)
+```
+
+```bash
+python3 -m unittest discover -s tests -t .   # 12 tests, no GTK or display needed
+nix build .#checks.x86_64-linux.default       # the same, in a sandbox
+nix develop                                   # real GTK3 stack, for running the gallery
+```
+
+The NixOS config consumes this repo as a flake input: `modules/desktop/gui-apps.nix`
+copies `guikit.py`, `gallery.py` and `template.py` into one store directory beside the
+apps that `import guikit`, and several modules take `web/` from the same input.
 
 ## Start a new GUI
 ```
