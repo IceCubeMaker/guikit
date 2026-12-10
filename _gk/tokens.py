@@ -396,7 +396,9 @@ for _k, _d in {"touchSize": (44, "Smallest finger target (px)", 32, 72, "Layout"
                "safeTop": (0, "Safe area, top (px)", 0, 80, "Layout", "Inset at the top of a full-screen mobile window (notch bar)"),
                "safeBottom": (0, "Safe area, bottom (px)", 0, 80, "Layout", "Inset at the bottom (gesture bar)"),
                "snackbarMs": (4000, "Snackbar stays (ms)", 1000, 10000, "Messages", "How long a snackbar stays before it hides itself"),
-               "pullThreshold": (64, "Pull to refresh (px)", 20, 200, "Lists", "How far a list must be pulled down before it refreshes")}.items():
+               "pullThreshold": (64, "Pull to refresh (px)", 20, 200, "Lists", "How far a list must be pulled down before it refreshes"),
+               "breakpointCompact": (600, "Phone / tablet breakpoint (px)", 320, 900, "Layout", "Below this window width a layout is 'compact' (one pane)"),
+               "breakpointMedium": (840, "Tablet / desktop breakpoint (px)", 600, 1200, "Layout", "Below this width a layout is 'medium' (two panes at most)")}.items():
     DEFAULT_TOKENS[_k], TOKEN_INFO[_k], TOKEN_HELP[_k] = _d[0], _d[1:5], _d[5]
 
 

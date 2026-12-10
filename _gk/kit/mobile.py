@@ -9,8 +9,9 @@ from ..base import GLib, Gtk
 
 class _Mobile:
     # ── layout ──────────────────────────────────────────────────────────
-    def responsive(self, wide, narrow, at=720):
-        """Two layouts in a Gtk.Stack: `narrow` below `at` px of width, `wide` above it."""
+    def responsive(self, wide, narrow, at=None):
+        """Two layouts in a Gtk.Stack: `narrow` below `at` px of width (default: breakpointCompact), `wide` above."""
+        at = at or self.t["breakpointCompact"]
         stack = Gtk.Stack()
         stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
         stack.add_named(wide, "wide")
@@ -26,6 +27,7 @@ class _Mobile:
         """A touch tab bar: items = [(icon, label)]. Returns the bar; .select(i) updates it silently."""
         bar = Gtk.Box(homogeneous=True)
         bar.get_style_context().add_class("gk-bottomnav")
+        bar.set_margin_bottom(self.t["safeBottom"])       # the gesture bar / rounded corner inset
         btns = {}
 
         def select(i):
@@ -214,3 +216,63 @@ class _Mobile:
         eb.add(w)
         eb.connect("button-press-event", lambda _e, ev: (w.emit("button-press-event", ev), True)[1])
         return eb
+
+    # ── size classes & safe areas ───────────────────────────────────────
+    def size_class(self, width):
+        """'compact', 'medium' or 'expanded' for a window width, using the breakpoint tokens."""
+        if width < self.t["breakpointCompact"]:
+            return "compact"
+        return "medium" if width < self.t["breakpointMedium"] else "expanded"
+
+    def adaptive(self, compact, medium=None, expanded=None):
+        """A Gtk.Stack showing the layout for the window's size class. Missing sizes fall back to the
+        nearest one (expanded -> medium -> compact), so a phone gets `compact` and a desktop `expanded`."""
+        stack = Gtk.Stack()
+        stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
+        stacks = {"compact": compact, "medium": medium or compact, "expanded": expanded or medium or compact}
+        for name, w in stacks.items():
+            stack.add_named(w, name)
+
+        def resized(_w, alloc):
+            stack.set_visible_child_name(self.size_class(alloc.width))
+        stack.connect("size-allocate", resized)
+        stack.current = lambda: stack.get_visible_child_name()
+        return stack
+
+    def safe_area(self, w, top=True, bottom=True):
+        """Add the safeTop / safeBottom token margins to a widget (a window's content, a nav bar):
+        notch / status bar at the top, the gesture bar at the bottom. Follows live token edits."""
+        def apply():
+            if top:
+                w.set_margin_top(self.t["safeTop"])
+            if bottom:
+                w.set_margin_bottom(self.t["safeBottom"])
+        self.on_change(lambda _k: apply(), w)
+        apply()
+        return w
+
+    def keep_visible(self, scrolled, widget=None):
+        """Keep a field in view when the window shrinks under the on-screen keyboard: scrolls `widget`
+        (and the focused child, if `widget` is None) into view on resize and on focus."""
+        view = scrolled.get_child()
+
+        def reveal():
+            adj = scrolled.get_vadjustment()
+            target = widget or view.get_focus_child() if hasattr(view, "get_focus_child") else widget
+            if adj is None or target is None or view is None:
+                return False
+            pos = target.translate_coordinates(view, 0, 0)
+            if pos is None:
+                return False
+            y, h = pos[1], target.get_allocated_height()
+            top, page = adj.get_value(), scrolled.get_allocated_height()
+            if y < top:
+                adj.set_value(max(adj.get_lower(), y - 8))
+            elif y + h > top + page:
+                adj.set_value(min(adj.get_upper() - adj.get_page_size(), y + h - page + 8))
+            return False
+
+        scrolled.connect("size-allocate", lambda *_: GLib.idle_add(reveal))
+        if widget is not None:
+            widget.connect("focus-in-event", lambda *_: (GLib.idle_add(reveal), False)[1])
+        return scrolled
